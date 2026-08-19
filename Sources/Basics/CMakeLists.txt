@@ -85,7 +85,6 @@ add_library(Basics
   Vendor/Triple.swift
   Vendor/Triple+Platforms.swift)
 target_link_libraries(Basics PUBLIC
-  _AsyncFileSystem
   SwiftCollections::OrderedCollections
   TSCBasic
   TSCUtility)

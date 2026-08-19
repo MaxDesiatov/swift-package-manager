@@ -8,7 +8,6 @@
 
 add_compile_definitions(USE_IMPL_ONLY_IMPORTS)
 
-add_subdirectory(_AsyncFileSystem)
 add_subdirectory(Basics)
 add_subdirectory(BinarySymbols)
 add_subdirectory(Build)
@@ -27,7 +26,6 @@ add_subdirectory(PackageModel)
 add_subdirectory(PackageRegistry)
 add_subdirectory(PackageRegistryCommand)
 add_subdirectory(PackageSigning)
-add_subdirectory(QueryEngine)
 add_subdirectory(SBOMModel)
 add_subdirectory(SourceControl)
 add_subdirectory(SourceKitLSPAPI)

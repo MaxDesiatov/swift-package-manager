@@ -227,22 +227,8 @@ let package = Package(
         .systemLibrary(name: "SPMSQLite3", pkgConfig: systemSQLitePkgConfig),
 
         .target(
-            name: "_AsyncFileSystem",
-            dependencies: [
-                .product(name: "SystemPackage", package: "swift-system"),
-            ],
-            exclude: ["CMakeLists.txt"],
-            swiftSettings: commonExperimentalFeatures + [
-                .enableExperimentalFeature("StrictConcurrency"),
-                .enableExperimentalFeature("AccessLevelOnImport"),
-                .enableExperimentalFeature("InternalImportsByDefault"),
-            ]
-        ),
-
-        .target(
             name: "Basics",
             dependencies: [
-                "_AsyncFileSystem",
                 .target(name: "SPMSQLite3", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst, .linux, .openbsd, .custom("freebsd")])),
                 .product(name: "SwiftToolchainCSQLite", package: "swift-toolchain-sqlite", condition: .when(platforms: [.windows, .android])),
                 .product(name: "DequeModule", package: "swift-collections"),
@@ -640,19 +626,6 @@ let package = Package(
             swiftSettings: commonExperimentalFeatures
         ),
 
-        .target(
-            name: "QueryEngine",
-            dependencies: [
-                "_AsyncFileSystem",
-                "Basics",
-                .product(name: "Crypto", package: "swift-crypto"),
-            ],
-            exclude: ["CMakeLists.txt"],
-            swiftSettings: [
-                .enableExperimentalFeature("StrictConcurrency=complete"),
-            ]
-        ),
-
         .executableTarget(
             /** The main executable provided by SwiftPM */
             name: "swift-package",
@@ -834,14 +807,6 @@ let package = Package(
         // MARK: SwiftPM tests
 
         .testTarget(
-            name: "_AsyncFileSystemTests",
-            dependencies: [
-                "_AsyncFileSystem",
-                "_InternalTestSupport",
-            ]
-        ),
-
-        .testTarget(
             name: "SourceKitLSPAPITests",
             dependencies: [
                 "SourceKitLSPAPI",
@@ -953,10 +918,6 @@ let package = Package(
             resources: [
                 .copy("testfiles"),
             ]
-        ),
-        .testTarget(
-            name: "QueryEngineTests",
-            dependencies: ["QueryEngine", "_InternalTestSupport"]
         ),
         .testTarget(
             name: "SourceControlTests",
