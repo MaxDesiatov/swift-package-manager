@@ -1080,7 +1080,7 @@ struct PluginTests {
             }
 
             // Wait for the plugin to start and get its PID
-            try await Task.sleep(nanoseconds: UInt64(DispatchTimeInterval.seconds(3).nanoseconds()!))
+            try await Task.sleep(for: .seconds(3))
 
             // At this point we should have parsed out the process identifier. But it's possible we don't always — this is being investigated in rdar://88792829.
             var pid: Int? = .none
@@ -1104,7 +1104,7 @@ struct PluginTests {
             pluginTask.cancel()
 
             // Wait a bit for cancellation to propagate
-            try await Task.sleep(nanoseconds: UInt64(DispatchTimeInterval.milliseconds(500).nanoseconds()!))
+            try await Task.sleep(for: .milliseconds(500))
 
             // Check that it's no longer running (we do this by asking for its priority — this only works on some platforms).
             #if os(macOS)

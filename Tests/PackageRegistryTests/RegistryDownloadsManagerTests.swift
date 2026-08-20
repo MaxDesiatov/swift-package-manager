@@ -398,7 +398,7 @@ private final class MockRegistryDownloadsManagerDelegate: RegistryDownloadsManag
         self.group.leave()
     }
 
-    func didFetch(package: PackageIdentity, version: Version, result: Result<RegistryDownloadsManager.FetchDetails, Error>, duration: DispatchTimeInterval) {
+    func didFetch(package: PackageIdentity, version: Version, result: Result<RegistryDownloadsManager.FetchDetails, Error>, duration: Duration) {
         self.lock.withLock {
             _didFetch += [(PackageVersion(package: package, version: version), result: result)]
         }

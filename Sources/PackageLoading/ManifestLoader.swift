@@ -145,7 +145,7 @@ public protocol ManifestLoaderDelegate: Sendable {
         packageIdentity: PackageIdentity,
         packageLocation: String,
         manifestPath: AbsolutePath,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
 
     func willParse(
@@ -155,7 +155,7 @@ public protocol ManifestLoaderDelegate: Sendable {
     func didParse(
         packageIdentity: PackageIdentity,
         packageLocation: String,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
 
     func willCompile(
@@ -167,7 +167,7 @@ public protocol ManifestLoaderDelegate: Sendable {
         packageIdentity: PackageIdentity,
         packageLocation: String,
         manifestPath: AbsolutePath,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
 
     func willEvaluate(
@@ -179,7 +179,7 @@ public protocol ManifestLoaderDelegate: Sendable {
         packageIdentity: PackageIdentity,
         packageLocation: String,
         manifestPath: AbsolutePath,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
 }
 
@@ -313,7 +313,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
         delegateQueue: DispatchQueue
     ) async throws -> Manifest {
         // Inform the delegate.
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         delegateQueue.async { [delegate = self.delegate] in
             delegate?.willLoad(
                 packageIdentity: packageIdentity,
@@ -394,7 +394,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                 packageIdentity: packageIdentity,
                 packageLocation: packageLocation,
                 manifestPath: manifestPath,
-                duration: start.distance(to: .now())
+                duration: SuspendingClock.now - start
             )
         }
 
@@ -439,7 +439,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
             observabilityScope.emit(warning: compilerOutput, metadata: metadata)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         delegateQueue?.async {
             delegate?.willParse(
                 packageIdentity: packageIdentity,
@@ -460,7 +460,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
             delegate?.didParse(
                 packageIdentity: packageIdentity,
                 packageLocation: packageLocation,
-                duration: start.distance(to: .now())
+                duration: SuspendingClock.now - start
             )
         }
         return result
@@ -799,7 +799,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                 )
             }
             // Compile the manifest.
-            let compileStart = DispatchTime.now()
+            let compileStart = SuspendingClock.now
             let compilerResult: AsyncProcessResult
             do {
                  compilerResult = try await AsyncProcess.popen(arguments: cmd, environment: self.toolchain.swiftCompilerEnvironment)
@@ -810,7 +810,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                         packageIdentity: packageIdentity,
                         packageLocation: packageLocation,
                         manifestPath: manifestPath,
-                        duration: compileStart.distance(to: .now())
+                        duration: SuspendingClock.now - compileStart
                     )
                 }
                 throw error // Re-throw process errors
@@ -821,7 +821,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                     packageIdentity: packageIdentity,
                     packageLocation: packageLocation,
                     manifestPath: manifestPath,
-                    duration: compileStart.distance(to: .now())
+                    duration: SuspendingClock.now - compileStart
                 )
             }
 
@@ -893,7 +893,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
             }
 
             // Run the compiled manifest.
-            let evaluationStart = DispatchTime.now()
+            let evaluationStart = SuspendingClock.now
 
             delegateQueue?.async { [delegate = self.delegate] in
                 delegate?.willEvaluate(
@@ -922,7 +922,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                         packageIdentity: packageIdentity,
                         packageLocation: packageLocation,
                         manifestPath: manifestPath,
-                        duration: evaluationStart.distance(to: .now())
+                        duration: SuspendingClock.now - evaluationStart
                     )
                 }
                 throw error // Re-throw process errors
@@ -933,7 +933,7 @@ public final class ManifestLoader: ManifestLoaderProtocol {
                     packageIdentity: packageIdentity,
                     packageLocation: packageLocation,
                     manifestPath: manifestPath,
-                    duration: evaluationStart.distance(to: .now())
+                    duration: SuspendingClock.now - evaluationStart
                 )
             }
 

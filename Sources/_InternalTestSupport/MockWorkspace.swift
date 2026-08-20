@@ -1076,7 +1076,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         self.append("updating repo: \(url)")
     }
 
-    public func didUpdateRepository(package: PackageIdentity, repository url: String, duration: DispatchTimeInterval) {
+    public func didUpdateRepository(package: PackageIdentity, repository url: String, duration: Duration) {
         self.append("finished updating repo: \(url)")
     }
 
@@ -1098,7 +1098,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         package: PackageIdentity,
         packageLocation: String?,
         result: Result<PackageFetchDetails, Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("finished fetching package: \(packageLocation ?? package.description)")
     }
@@ -1111,7 +1111,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         package: PackageIdentity,
         repository url: String,
         at path: AbsolutePath,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("finished creating working copy for: \(url)")
     }
@@ -1130,7 +1130,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         repository url: String,
         revision: String,
         at path: AbsolutePath,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("finished checking out repo: \(url)")
     }
@@ -1161,7 +1161,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         packageKind: PackageReference.Kind,
         manifest: Manifest?,
         diagnostics: [Basics.Diagnostic],
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("did load manifest for \(packageKind.displayName) package: \(url) (identity: \(packageIdentity))")
         self.lock.withLock {
@@ -1178,7 +1178,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         package: PackageIdentity,
         location: String,
         version: String,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         // noop
     }
@@ -1194,7 +1194,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
     public func didDownloadBinaryArtifact(
         from url: String,
         result: Result<(path: AbsolutePath, fromCache: Bool), Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("finished downloading binary artifact package: \(url)")
     }
@@ -1215,7 +1215,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         package: PackageIdentity,
         from url: String,
         result: Result<(path: AbsolutePath, fromCache: Bool), Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         self.append("finished downloading package prebuilt: \(url)")
     }
@@ -1232,7 +1232,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         // noop
     }
 
-    public func didUpdateDependencies(duration: DispatchTimeInterval) {
+    public func didUpdateDependencies(duration: Duration) {
         // noop
     }
 
@@ -1240,7 +1240,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         // noop
     }
 
-    public func didResolveDependencies(duration: DispatchTimeInterval) {
+    public func didResolveDependencies(duration: Duration) {
         // noop
     }
 
@@ -1248,7 +1248,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
         // noop
     }
 
-    public func didLoadGraph(duration: DispatchTimeInterval) {
+    public func didLoadGraph(duration: Duration) {
         // noop
     }
 
@@ -1259,7 +1259,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
     public func didCompileManifest(
         packageIdentity: PackageIdentity,
         packageLocation: String,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         // noop
     }
@@ -1271,7 +1271,7 @@ public final class MockWorkspaceDelegate: WorkspaceDelegate {
     public func didEvaluateManifest(
         packageIdentity: PackageIdentity,
         packageLocation: String,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         // noop
     }

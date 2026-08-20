@@ -1150,7 +1150,7 @@ fileprivate class DummyRepositoryManagerDelegate: RepositoryManager.Delegate, @u
     func fetching(package: PackageIdentity, repository: RepositorySpecifier, objectsFetched: Int, totalObjectsToFetch: Int) {
     }
 
-    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: DispatchTimeInterval) {
+    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: Duration) {
         self._didFetch.append((repository: repository, result: result))
         self.group.leave()
     }
@@ -1160,7 +1160,7 @@ fileprivate class DummyRepositoryManagerDelegate: RepositoryManager.Delegate, @u
         self.group.leave()
     }
 
-    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: DispatchTimeInterval) {
+    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: Duration) {
         self._didUpdate.append(repository)
         self.group.leave()
     }

@@ -17,6 +17,7 @@ import Foundation
 import Basics
 import Commands
 import struct SPMBuildCore.BuildSystemProvider
+import struct SPMBuildCore.BuiltTestProduct
 import enum PackageModel.BuildConfiguration
 import PackageModel
 import _InternalTestSupport
@@ -494,6 +495,11 @@ struct TestCommandTests {
                 let timeRegex = try Regex("time=\"[0-9]+\\.[0-9]+\"")
                 #expect(contents.contains(timeRegex))
                 #expect(!contents.contains("time=\"0.0\""))
+                // `contains` above is satisfied by the enclosing `testsuite` attribute alone.
+                let testCaseCount = contents.matches(of: try Regex("<testcase")).count
+                #expect(testCaseCount == 3)
+                let testCaseTimeRegex = try Regex("<testcase[^>]*time=\"[0-9]+\\.[0-9]+\"")
+                #expect(contents.matches(of: testCaseTimeRegex).count == testCaseCount)
             }
         } when: {
             [.windows].contains(ProcessInfo.hostOperatingSystem) && buildSystem == .swiftbuild
@@ -2683,3 +2689,41 @@ struct TestCommandTests {
     }
 }
 
+@Suite
+struct XUnitGeneratorTests {
+    private static func result(duration: Duration) -> ParallelTestRunner.TestResult {
+        ParallelTestRunner.TestResult(
+            unitTest: UnitTest(
+                testProduct: BuiltTestProduct(
+                    productName: "TestProduct",
+                    umbrellaProductName: nil,
+                    binaryPath: "/test/TestProduct",
+                    packagePath: "/test",
+                    testEntryPointPath: nil
+                ),
+                name: "testExample",
+                testCase: "ExampleTests"
+            ),
+            output: "",
+            success: true,
+            duration: duration
+        )
+    }
+
+    /// Converting each result before summing accumulates `Double` rounding error: these 50 durations
+    /// reach `16.66666665000001` that way, against an exact `16.66666665`. Three durations are
+    /// bit-identical under both orders, so a smaller count cannot detect it.
+    @Test
+    func suiteTimeSumsDurationsBeforeConvertingToSeconds() throws {
+        let results = Array(repeating: Self.result(duration: .nanoseconds(333_333_333)), count: 50)
+        let fileSystem = InMemoryFileSystem()
+        let output = AbsolutePath("/test.xml")
+
+        try XUnitGenerator(fileSystem: fileSystem, results: results)
+            .generate(at: output, detailedFailureMessage: true)
+
+        let contents: String = try fileSystem.readFileContents(output)
+        let expected = #"<testsuite name="TestResults" errors="0" tests="50" failures="0" time="16.66666665">"#
+        #expect(contents.contains(expected))
+    }
+}

@@ -1575,7 +1575,7 @@ final class PubGrubTests: XCTestCase {
                 }
             }
 
-            func didResolve(term: Term, version: Version, duration: DispatchTimeInterval) {
+            func didResolve(term: Term, version: Version, duration: Duration) {
                 self.lock.withLock {
                     self.events.append("didResolve '\(term.node.package.identity)' at '\(version)'")
                 }

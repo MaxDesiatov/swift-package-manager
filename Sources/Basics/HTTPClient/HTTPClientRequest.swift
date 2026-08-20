@@ -78,7 +78,7 @@ public struct HTTPClientRequest: Sendable {
     public struct Options: Sendable {
         public var addUserAgent: Bool
         public var validResponseCodes: [Int]?
-        public var timeout: SendableTimeInterval?
+        public var timeout: Duration?
         public var maximumResponseSizeInBytes: Int64?
         public var authorizationProvider: HTTPClientConfiguration.AuthorizationProvider?
         public var retryStrategy: HTTPClientRetryStrategy?

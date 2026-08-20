@@ -100,13 +100,13 @@ private class MockRepositoryManagerDelegate: RepositoryManager.Delegate {
 
     func fetching(package: PackageIdentity, repository: RepositorySpecifier, objectsFetched: Int, totalObjectsToFetch: Int) {}
 
-    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: DispatchTimeInterval) {}
+    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: Duration) {}
 
     func willUpdate(package: PackageIdentity, repository: RepositorySpecifier) {
         self.updated.append(repository)
     }
 
-    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: DispatchTimeInterval) {}
+    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: Duration) {}
 
     func reset() {
         self.fetched.clear()

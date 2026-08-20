@@ -15,7 +15,6 @@ import TSCBasic
 import struct Basics.AbsolutePath
 import struct Basics.InternalError
 import class Basics.ObservabilityScope
-import struct Dispatch.DispatchTime
 import enum PackageGraph.PackageRequirement
 import class PackageGraph.ResolvedPackagesStore
 import struct PackageModel.PackageReference
@@ -88,7 +87,7 @@ extension Workspace {
             revision: checkoutState.description,
             at: checkoutPath
         )
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
 
         // Do mutable-immutable dance because checkout operation modifies the disk state.
         try fileSystem.chmod(.userWritable, path: checkoutPath, options: [.recursive, .onlyFiles])
@@ -110,7 +109,7 @@ extension Workspace {
         try await self.state.save()
 
         // Inform the delegate that we're done.
-        let duration = start.distance(to: .now())
+        let duration = SuspendingClock.now - start
         delegate?.didCheckOut(
             package: package.identity,
             repository: repository.location.description,
@@ -221,13 +220,13 @@ extension Workspace {
             repository: handle.repository.location.description,
             at: checkoutPath
         )
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
 
         // Create the working copy.
         _ = try await handle.createWorkingCopy(at: checkoutPath, editable: false)
 
         // Inform the delegate that we're done.
-        let duration = start.distance(to: .now())
+        let duration = SuspendingClock.now - start
         self.delegate?.didCreateWorkingCopy(
             package: package.identity,
             repository: handle.repository.location.description,

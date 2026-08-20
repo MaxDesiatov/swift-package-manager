@@ -21,7 +21,6 @@ import _Concurrency
 @_spi(SwiftPMInternal)
 import CoreCommands
 
-import Dispatch
 import Foundation
 import PackageGraph
 
@@ -1540,7 +1539,7 @@ final class ParallelTestRunner {
         var unitTest: UnitTest
         var output: String
         var success: Bool
-        var duration: DispatchTimeInterval
+        var duration: Duration
     }
 
     /// Path to XCTest binaries.
@@ -1680,9 +1679,9 @@ final class ParallelTestRunner {
                         library: .xctest // swift-testing does not use ParallelTestRunner
                     )
                     let output = ThreadSafeBox<String>("")
-                    let start = DispatchTime.now()
+                    let start = SuspendingClock.now
                     let result = testRunner.test(outputHandler: { _output in output.append(_output) })
-                    let duration = start.distance(to: .now())
+                    let duration = SuspendingClock.now - start
                     if result == .failure {
                         self.ranSuccessfully = false
                     }
@@ -1896,7 +1895,7 @@ final class XUnitGenerator {
 
         // Get the failure count.
         let failures = results.filter({ !$0.success }).count
-        let duration = results.compactMap({ $0.duration.timeInterval() }).reduce(0.0, +)
+        let duration = results.reduce(Duration.zero) { $0 + $1.duration }.timeInterval
 
         // We need better output reporting from XCTest.
         content +=
@@ -1910,7 +1909,7 @@ final class XUnitGenerator {
         // FIXME: This is very minimal right now. We should allow including test output etc.
         for result in results {
             let test = result.unitTest
-            let duration = result.duration.timeInterval() ?? 0.0
+            let duration = result.duration.timeInterval
             content +=
                 """
                 <testcase classname="\(test.testCase)" name="\(test.name)" time="\(duration)">

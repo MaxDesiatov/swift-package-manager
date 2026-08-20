@@ -43,7 +43,7 @@ struct PackageVersionChecksumTOFU {
         package: PackageIdentity.RegistryIdentity,
         version: Version,
         checksum: String,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope
     ) async throws {
         let expectedChecksum = try await self.getExpectedChecksum(
@@ -73,7 +73,7 @@ struct PackageVersionChecksumTOFU {
         package: PackageIdentity.RegistryIdentity,
         version: Version,
         checksum: String,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
@@ -94,7 +94,7 @@ struct PackageVersionChecksumTOFU {
         registry: Registry,
         package: PackageIdentity.RegistryIdentity,
         version: Version,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope
     ) async throws -> String {
         // We either use a previously recorded checksum, or fetch it from the registry.
@@ -145,7 +145,7 @@ struct PackageVersionChecksumTOFU {
         version: Version,
         toolsVersion: ToolsVersion?,
         checksum: String,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope
     ) throws {
         let contentType = Fingerprint.ContentType.manifest(toolsVersion)

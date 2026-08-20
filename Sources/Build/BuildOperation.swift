@@ -447,7 +447,7 @@ public final class BuildOperation: PackageStructureDelegate, SPMBuildCore.BuildS
             )
         }
 
-        let buildStartTime = DispatchTime.now()
+        let buildStartTime = SuspendingClock.now
 
         // Get the build description (either a cached one or newly created).
 
@@ -480,7 +480,7 @@ public final class BuildOperation: PackageStructureDelegate, SPMBuildCore.BuildS
         let llbuildTarget = try await computeLLBuildTargetName(for: subset)
         let success = buildSystem.build(target: llbuildTarget)
 
-        let duration = buildStartTime.distance(to: .now())
+        let duration = SuspendingClock.now - buildStartTime
 
         let subsetDescriptor: String?
         switch subset {

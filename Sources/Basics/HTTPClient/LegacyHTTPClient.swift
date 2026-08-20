@@ -15,7 +15,6 @@ import Dispatch
 import struct Foundation.Data
 import struct Foundation.Date
 import class Foundation.OperationQueue
-import func Foundation.pow
 import struct Foundation.URL
 import struct Foundation.UUID
 import Synchronization
@@ -218,14 +217,16 @@ public final class LegacyHTTPClient: Cancellable {
                             request: request,
                             requestNumber: requestNumber
                         ) {
-                            observabilityScope?.emit(warning: "\(request.url) failed, retrying in \(retryDelay)")
+                            observabilityScope?
+                                .emit(warning: "\(request.url) failed, retrying in \(retryDelay.descriptionInSeconds)")
                             // free concurrency control semaphore and outstanding request,
                             // since we re-submitting the request with the original completion handler
                             // using the wrapped completion handler may lead to starving the max concurrent requests
                             self.concurrencySemaphore.signal()
                             self.outstandingRequests[requestKey] = nil
                             // TODO: dedicated retry queue?
-                            return self.configuration.callbackQueue.asyncAfter(deadline: .now() + retryDelay) {
+                            let deadline = DispatchTime.now() + retryDelay.timeInterval
+                            return self.configuration.callbackQueue.asyncAfter(deadline: deadline) {
                                 self._execute(
                                     request: request,
                                     requestNumber: requestNumber + 1,
@@ -248,63 +249,37 @@ public final class LegacyHTTPClient: Cancellable {
         }
     }
 
-    private func shouldRetry(response: Response, request: Request, requestNumber: Int) -> DispatchTimeInterval? {
+    private func shouldRetry(response: Response, request: Request, requestNumber: Int) -> Duration? {
         guard let strategy = request.options.retryStrategy, response.statusCode >= 500 else {
             return .none
         }
-
-        switch strategy {
-        case .exponentialBackoff(let maxAttempts, let delay):
-            guard requestNumber < maxAttempts - 1 else {
-                return .none
-            }
-            let exponential = Int(min(pow(2.0, Double(requestNumber)), Double(Int.max)))
-            let delayMilli = exponential.multipliedReportingOverflow(by: delay.milliseconds() ?? 0).partialValue
-            let jitterMilli = Int.random(in: 1 ... 10)
-            return .milliseconds(delayMilli + jitterMilli)
-        }
+        return strategy.retryDelay(forRequestNumber: requestNumber)
     }
 
     private func recordErrorIfNecessary(response: Response, request: Request) {
-        guard let strategy = request.options.circuitBreakerStrategy, response.statusCode >= 500 else {
+        guard request.options.circuitBreakerStrategy != nil,
+              response.statusCode >= 500,
+              let host = request.url.host
+        else {
             return
         }
-
-        switch strategy {
-        case .hostErrors:
-            guard let host = request.url.host else {
-                return
-            }
-            Self.hostsErrors.withLock { hostsErrors in
-                // Avoid copy-on-write: remove entry from dictionary before mutating
-                var errors = hostsErrors.removeValue(forKey: host) ?? []
-                errors.append(Date())
-                hostsErrors[host] = errors
-            }
+        Self.hostsErrors.withLock { hostsErrors in
+            // Avoid copy-on-write: remove entry from dictionary before mutating
+            var errors = hostsErrors.removeValue(forKey: host) ?? []
+            errors.append(Date())
+            hostsErrors[host] = errors
         }
     }
 
     private func shouldCircuitBreak(request: Request) -> Bool {
-        guard let strategy = request.options.circuitBreakerStrategy else {
+        guard let strategy = request.options.circuitBreakerStrategy, let host = request.url.host else {
             return false
         }
-
-        switch strategy {
-        case .hostErrors(let maxErrors, let age):
-            guard let host = request.url.host else {
+        return Self.hostsErrors.withLock { hostsErrors in
+            guard let errors = hostsErrors[host], let lastError = errors.last else {
                 return false
             }
-            return Self.hostsErrors.withLock { hostsErrors in
-                guard let errors = hostsErrors[host], errors.count >= maxErrors else {
-                    return false
-                }
-                if let lastError = errors.last, let age = age.timeInterval() {
-                    return Date().timeIntervalSince(lastError) <= age
-                }
-                // reset aged errors
-                hostsErrors[host] = nil
-                return false
-            }
+            return strategy.isOpen(errorCount: errors.count, lastError: lastError)
         }
     }
 }

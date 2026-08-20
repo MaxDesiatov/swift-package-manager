@@ -356,10 +356,10 @@ final class LegacyHTTPClientTests: XCTestCase {
         let lastCall = ThreadSafeBox<Date?>()
         let maxAttempts = 5
         let errorCode = Int.random(in: 500 ..< 600)
-        let delay = SendableTimeInterval.milliseconds(100)
+        let delay = Duration.milliseconds(100)
 
         let brokenHandler: LegacyHTTPClient.Handler = { _, _, completion in
-            let expectedDelta = pow(2.0, Double(count.get() - 1)) * delay.timeInterval()!
+            let expectedDelta = pow(2.0, Double(count.get() - 1)) * delay.timeInterval
             let delta = lastCall.get().flatMap { Date().timeIntervalSince($0) } ?? 0
             XCTAssertEqual(delta, expectedDelta, accuracy: 0.1)
 
@@ -370,7 +370,7 @@ final class LegacyHTTPClientTests: XCTestCase {
 
         let httpClient = LegacyHTTPClient(handler: brokenHandler)
         var request = LegacyHTTPClient.Request(method: .get, url: "http://test")
-        request.options.retryStrategy = .exponentialBackoff(maxAttempts: maxAttempts, baseDelay: delay)
+        request.options.retryStrategy = .init(maxAttempts: maxAttempts, baseDelay: delay)
 
         let promise = XCTestExpectation(description: "completed")
         httpClient.execute(request) { result in
@@ -384,20 +384,20 @@ final class LegacyHTTPClientTests: XCTestCase {
             promise.fulfill()
         }
 
-        let timeout = Double(Int(pow(2.0, Double(maxAttempts))) * delay.milliseconds()!) / 1000
+        let timeout = pow(2.0, Double(maxAttempts)) * delay.timeInterval
         wait(for: [promise], timeout: 1.0 + timeout)
     }
 
     func testHostCircuitBreaker() {
         let maxErrors = 5
         let errorCode = Int.random(in: 500 ..< 600)
-        let age = SendableTimeInterval.seconds(5)
+        let age = Duration.seconds(5)
 
         let host = "http://tes-\(UUID().uuidString).com"
         let httpClient = LegacyHTTPClient(handler: { _, _, completion in
             completion(.success(LegacyHTTPClient.Response(statusCode: errorCode)))
         })
-        httpClient.configuration.circuitBreakerStrategy = .hostErrors(maxErrors: maxErrors, age: age)
+        httpClient.configuration.circuitBreakerStrategy = .init(maxErrors: maxErrors, age: age)
 
         // make the initial errors
         do {
@@ -457,7 +457,7 @@ final class LegacyHTTPClientTests: XCTestCase {
                 completion(.failure(StringError("unknown request \(request.url)")))
             }
         })
-        httpClient.configuration.circuitBreakerStrategy = .hostErrors(
+        httpClient.configuration.circuitBreakerStrategy = .init(
             maxErrors: maxErrors,
             age: .milliseconds(ageInMilliseconds)
         )
@@ -508,39 +508,6 @@ final class LegacyHTTPClientTests: XCTestCase {
 
         let timeout = DispatchTime.now() + .seconds(1) + .milliseconds(ageInMilliseconds * maxErrors)
         XCTAssertEqual(sync.wait(timeout: timeout), .success, "should not timeout")
-        XCTAssertEqual(count.get(), total, "expected results count to match")
-    }
-
-    func testHostCircuitBreakerNeverAge() {
-        let maxErrors = 5
-        let errorCode = Int.random(in: 500 ..< 600)
-
-        let host = "http://tes-\(UUID().uuidString).com"
-        let httpClient = LegacyHTTPClient(handler: { _, _, completion in
-            completion(.success(LegacyHTTPClient.Response(statusCode: errorCode)))
-        })
-        // `.never` has no time interval, so recorded errors are reset rather than tripping the breaker.
-        httpClient.configuration.circuitBreakerStrategy = .hostErrors(maxErrors: maxErrors, age: .never)
-
-        // Drive well past `maxErrors`; none of these should circuit break.
-        let sync = DispatchGroup()
-        let count = ThreadSafeBox<Int>(0)
-        let total = maxErrors * 3
-        (0 ..< total).forEach { index in
-            sync.enter()
-            httpClient.get(URL("\(host)/\(index)/foo")) { result in
-                defer { sync.leave() }
-                count.increment()
-                switch result {
-                case .failure(let error):
-                    XCTFail("unexpected failure \(error)")
-                case .success(let response):
-                    XCTAssertEqual(response.statusCode, errorCode, "expected status code to match")
-                }
-            }
-        }
-
-        XCTAssertEqual(sync.wait(timeout: .now() + .seconds(1)), .success, "should not timeout")
         XCTAssertEqual(count.get(), total, "expected results count to match")
     }
 

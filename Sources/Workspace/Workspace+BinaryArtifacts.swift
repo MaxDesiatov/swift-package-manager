@@ -266,7 +266,7 @@ extension Workspace {
                             }
                         }
 
-                        let fetchStart: DispatchTime = .now()
+                        let fetchStart = SuspendingClock.now
                         do {
                             let cached = try await self.fetch(
                                 artifact: artifact,
@@ -397,7 +397,7 @@ extension Workspace {
                                     self.delegate?.didDownloadBinaryArtifact(
                                         from: artifact.url.absoluteString,
                                         result: .success((path: artifactPath, fromCache: cached)),
-                                        duration: fetchStart.distance(to: .now())
+                                        duration: SuspendingClock.now - fetchStart
                                     )
 
                                     return ManagedArtifact.remote(
@@ -418,7 +418,7 @@ extension Workspace {
                                     self.delegate?.didDownloadBinaryArtifact(
                                         from: artifact.url.absoluteString,
                                         result: .failure(error),
-                                        duration: fetchStart.distance(to: .now())
+                                        duration: SuspendingClock.now - fetchStart
                                     )
                                 }
                             } catch {
@@ -431,7 +431,7 @@ extension Workspace {
                                 self.delegate?.didDownloadBinaryArtifact(
                                     from: artifact.url.absoluteString,
                                     result: .failure(error),
-                                    duration: fetchStart.distance(to: .now())
+                                    duration: SuspendingClock.now - fetchStart
                                 )
                             }
                         } catch {
@@ -444,7 +444,7 @@ extension Workspace {
                             self.delegate?.didDownloadBinaryArtifact(
                                 from: artifact.url.absoluteString,
                                 result: .failure(error),
-                                duration: fetchStart.distance(to: .now())
+                                duration: SuspendingClock.now - fetchStart
                             )
                         }
 
@@ -699,7 +699,7 @@ extension Workspace {
                 destination: destination
             )
             request.options.authorizationProvider = self.authorizationProvider?.httpAuthorizationHeader(for:)
-            request.options.retryStrategy = .exponentialBackoff(maxAttempts: 3, baseDelay: .milliseconds(50))
+            request.options.retryStrategy = .init(maxAttempts: 3, baseDelay: .milliseconds(50))
             request.options.validResponseCodes = [200]
 
             _ = try await self.httpClient.execute(request, progress: progress)
@@ -715,7 +715,7 @@ public protocol BinaryArtifactsManagerDelegate {
     func didDownloadBinaryArtifact(
         from url: String,
         result: Result<(path: AbsolutePath, fromCache: Bool), Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
     /// The workspace is downloading a binary artifact.
     func downloadingBinaryArtifact(from url: String, bytesDownloaded: Int64, totalBytesToDownload: Int64?)

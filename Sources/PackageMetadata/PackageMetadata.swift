@@ -326,7 +326,7 @@ public struct PackageSearchClient {
 
     public func lookupIdentities(
         scmURL: SourceControlURL,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @Sendable @escaping (Result<Set<PackageIdentity>, Error>) -> Void
@@ -342,7 +342,7 @@ public struct PackageSearchClient {
 
     public func lookupSCMURLs(
         package: PackageIdentity,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @Sendable @escaping (Result<Set<SourceControlURL>, Error>) -> Void

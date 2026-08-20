@@ -20,7 +20,6 @@ import class Basics.ObservabilityScope
 import struct Basics.SwiftVersion
 import class Basics.ThreadSafeKeyValueStore
 import class Dispatch.DispatchGroup
-import struct Dispatch.DispatchTime
 import struct OrderedCollections.OrderedDictionary
 import struct OrderedCollections.OrderedSet
 import protocol PackageGraph.CustomPackageContainer
@@ -844,7 +843,7 @@ extension Workspace {
         var manifestLoadingDiagnostics = [Diagnostic]()
         defer { manifestLoadingScope.emit(manifestLoadingDiagnostics) }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         let manifest: Manifest
         do {
             manifest = try await self.manifestLoader.load(
@@ -861,7 +860,7 @@ extension Workspace {
                 delegateQueue: .sharedConcurrent
             )
         } catch {
-            let duration = start.distance(to: .now())
+            let duration = SuspendingClock.now - start
             manifestLoadingDiagnostics.append(.error(error))
             self.delegate?.didLoadManifest(
                 packageIdentity: packageIdentity,
@@ -876,7 +875,7 @@ extension Workspace {
             throw error
         }
 
-        let duration = start.distance(to: .now())
+        let duration = SuspendingClock.now - start
         let validator = ManifestValidator(
             manifest: manifest,
             sourceControlValidator: self.repositoryManager,

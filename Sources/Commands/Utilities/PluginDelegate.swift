@@ -282,9 +282,9 @@ final class PluginDelegate: PluginInvocationDelegate {
                             library: .xctest) // FIXME: support both libraries
 
                         // Run the test — for now we run the sequentially so we can capture accurate timing results.
-                        let startTime = DispatchTime.now()
+                        let startTime = SuspendingClock.now
                         let result = testRunner.test(outputHandler: { _ in }) // this drops the tests output
-                        let duration = Double(startTime.distance(to: .now()).milliseconds() ?? 0) / 1000.0
+                        let duration = (SuspendingClock.now - startTime).timeInterval
                         numFailedTests += (result != .failure) ? 0 : 1
                         testResults.append(
                             .init(name: testName, result: (result != .failure) ? .succeeded : .failed, duration: duration)

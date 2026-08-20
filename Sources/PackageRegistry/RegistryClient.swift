@@ -168,7 +168,7 @@ public final class RegistryClient: AsyncCancellable {
 
     public func getPackageMetadata(
         package: PackageIdentity,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws -> PackageMetadata {
         let (registryIdentity, registry) = try self.unwrapRegistry(from: package)
@@ -235,7 +235,7 @@ public final class RegistryClient: AsyncCancellable {
     @available(*, deprecated, message: "Use the async alternative")
     public func getPackageMetadata(
         package: PackageIdentity,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<PackageMetadata, Error>) -> Void
@@ -253,10 +253,10 @@ public final class RegistryClient: AsyncCancellable {
         url: URL,
         registry: Registry,
         package: PackageIdentity.RegistryIdentity,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope
     ) async throws -> PackageMetadata {
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "retrieving \(package) metadata from \(url)")
 
         let response: HTTPClient.Response
@@ -271,7 +271,7 @@ public final class RegistryClient: AsyncCancellable {
         }
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -311,7 +311,7 @@ public final class RegistryClient: AsyncCancellable {
     public func getPackageVersionMetadata(
         package: PackageIdentity,
         version: Version,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> PackageVersionMetadata {
@@ -394,7 +394,7 @@ public final class RegistryClient: AsyncCancellable {
     public func getPackageVersionMetadata(
         package: PackageIdentity,
         version: Version,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
@@ -415,7 +415,7 @@ public final class RegistryClient: AsyncCancellable {
         registry: Registry,
         package: PackageIdentity.RegistryIdentity,
         version: Version,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         observabilityScope: ObservabilityScope
     ) async throws -> Serialization.VersionMetadata {
         let cacheKey = MetadataCacheKey(registry: registry, package: package, version: version)
@@ -432,7 +432,7 @@ public final class RegistryClient: AsyncCancellable {
             throw RegistryError.invalidURL(registry.url)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "retrieving \(package) \(version) metadata from \(url)")
 
         let response: HTTPClient.Response
@@ -452,7 +452,7 @@ public final class RegistryClient: AsyncCancellable {
         }
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -483,7 +483,7 @@ public final class RegistryClient: AsyncCancellable {
     public func getAvailableManifests(
         package: PackageIdentity,
         version: Version,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws -> [String: (toolsVersion: ToolsVersion, content: String?)]{
         let (registryIdentity, registry) = try self.unwrapRegistry(from: package)
@@ -516,7 +516,7 @@ public final class RegistryClient: AsyncCancellable {
             throw RegistryError.invalidURL(registry.url)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "retrieving available manifests for \(package) \(version) from \(url)")
 
         let response: LegacyHTTPClient.Response
@@ -537,7 +537,7 @@ public final class RegistryClient: AsyncCancellable {
 
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         // signature validation helper
@@ -638,7 +638,7 @@ public final class RegistryClient: AsyncCancellable {
     public func getAvailableManifests(
         package: PackageIdentity,
         version: Version,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<[String: (toolsVersion: ToolsVersion, content: String?)], Error>) -> Void
@@ -657,7 +657,7 @@ public final class RegistryClient: AsyncCancellable {
         package: PackageIdentity,
         version: Version,
         customToolsVersion: ToolsVersion?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws -> String {
         let (registryIdentity, registry) = try self.unwrapRegistry(from: package)
@@ -694,7 +694,7 @@ public final class RegistryClient: AsyncCancellable {
             throw RegistryError.invalidURL(registry.url)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "retrieving \(package) \(version) manifest from \(url)")
 
         let response: HTTPClient.Response
@@ -714,7 +714,7 @@ public final class RegistryClient: AsyncCancellable {
         }
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         // signature validation helper
@@ -792,7 +792,7 @@ public final class RegistryClient: AsyncCancellable {
         package: PackageIdentity,
         version: Version,
         customToolsVersion: ToolsVersion?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<String, Error>) -> Void
@@ -813,7 +813,7 @@ public final class RegistryClient: AsyncCancellable {
         version: Version,
         destinationPath: AbsolutePath,
         progressHandler: (@Sendable (_ bytesReceived: Int64, _ totalBytes: Int64?) -> Void)?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws {
@@ -873,7 +873,7 @@ public final class RegistryClient: AsyncCancellable {
             versionMetadataProvider: { _, _ in versionMetadata }
         )
 
-        let downloadStart = DispatchTime.now()
+        let downloadStart = SuspendingClock.now
         observabilityScope.emit(info: "downloading \(package) \(version) source archive from \(url)")
 
         let response: HTTPClient.Response
@@ -896,7 +896,7 @@ public final class RegistryClient: AsyncCancellable {
         }
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(downloadStart.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - downloadStart).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -944,7 +944,7 @@ public final class RegistryClient: AsyncCancellable {
                     recursive: true
                 )
                 // extract the content
-                let extractStart = DispatchTime.now()
+                let extractStart = SuspendingClock.now
                 observabilityScope
                     .emit(
                         debug: "extracting \(package) \(version) source archive to '\(destinationPath)'"
@@ -978,7 +978,7 @@ public final class RegistryClient: AsyncCancellable {
                     }
                     observabilityScope
                         .emit(
-                            debug: "extracted \(package) \(version) source archive to '\(destinationPath)' in \(extractStart.distance(to: .now()).descriptionInSeconds)"
+                            debug: "extracted \(package) \(version) source archive to '\(destinationPath)' in \((SuspendingClock.now - extractStart).descriptionInSeconds)"
                         )
 
                     // strip first level component
@@ -1033,7 +1033,7 @@ public final class RegistryClient: AsyncCancellable {
         version: Version,
         destinationPath: AbsolutePath,
         progressHandler: (@Sendable (_ bytesReceived: Int64, _ totalBytes: Int64?) -> Void)?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
@@ -1054,7 +1054,7 @@ public final class RegistryClient: AsyncCancellable {
 
     public func lookupIdentities(
         scmURL: SourceControlURL,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws -> Set<PackageIdentity> {
         guard let registry = self.configuration.defaultRegistry else {
@@ -1079,7 +1079,7 @@ public final class RegistryClient: AsyncCancellable {
             throw RegistryError.invalidURL(registry.url)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "looking up identity for \(scmURL) from \(url)")
 
         let response: HTTPClient.Response
@@ -1095,7 +1095,7 @@ public final class RegistryClient: AsyncCancellable {
 
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -1121,7 +1121,7 @@ public final class RegistryClient: AsyncCancellable {
     @available(*, deprecated, message: "Use the async alternative")
     public func lookupIdentities(
         scmURL: SourceControlURL,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<Set<PackageIdentity>, Error>) -> Void
@@ -1137,10 +1137,10 @@ public final class RegistryClient: AsyncCancellable {
 
     public func login(
         loginURL: URL,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws {
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "logging-in into \(loginURL)")
 
         let response: LegacyHTTPClient.Response
@@ -1156,7 +1156,7 @@ public final class RegistryClient: AsyncCancellable {
 
         observabilityScope
             .emit(
-                debug: "server response for \(loginURL): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(loginURL): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -1170,7 +1170,7 @@ public final class RegistryClient: AsyncCancellable {
     @available(*, deprecated, message: "Use the async alternative")
     public func login(
         loginURL: URL,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<Void, Error>) -> Void
@@ -1194,7 +1194,7 @@ public final class RegistryClient: AsyncCancellable {
         signature: [UInt8]?,
         metadataSignature: [UInt8]?,
         signatureFormat: SignatureFormat?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
@@ -1226,7 +1226,7 @@ public final class RegistryClient: AsyncCancellable {
         signature: [UInt8]?,
         metadataSignature: [UInt8]?,
         signatureFormat: SignatureFormat?,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> PublishResult {
@@ -1337,7 +1337,7 @@ public final class RegistryClient: AsyncCancellable {
             headers.add(HTTPClientHeaders.Item(name: "X-Swift-Package-Signature-Format", value: signatureFormat.rawValue))
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "publishing \(packageIdentity) \(packageVersion) to \(url)")
 
         let response: HTTPClient.Response
@@ -1354,7 +1354,7 @@ public final class RegistryClient: AsyncCancellable {
 
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -1378,7 +1378,7 @@ public final class RegistryClient: AsyncCancellable {
     @available(*, deprecated, message: "Use the async alternative")
     func checkAvailability(
         registry: Registry,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
         completion: @escaping @Sendable (Result<AvailabilityStatus, Error>) -> Void
@@ -1395,7 +1395,7 @@ public final class RegistryClient: AsyncCancellable {
     // marked internal for testing
     func checkAvailability(
         registry: Registry,
-        timeout: DispatchTimeInterval? = .none,
+        timeout: Duration? = .none,
         observabilityScope: ObservabilityScope
     ) async throws -> AvailabilityStatus {
         guard registry.supportsAvailability else {
@@ -1411,7 +1411,7 @@ public final class RegistryClient: AsyncCancellable {
             throw RegistryError.invalidURL(registry.url)
         }
 
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         observabilityScope.emit(info: "checking availability of \(registry.url) using \(url)")
 
         let response: HTTPClient.Response
@@ -1426,7 +1426,7 @@ public final class RegistryClient: AsyncCancellable {
 
         observabilityScope
             .emit(
-                debug: "server response for \(url): \(response.statusCode) in \(start.distance(to: .now()).descriptionInSeconds)"
+                debug: "server response for \(url): \(response.statusCode) in \((SuspendingClock.now - start).descriptionInSeconds)"
             )
 
         switch response.statusCode {
@@ -1523,7 +1523,7 @@ public final class RegistryClient: AsyncCancellable {
     }
 
     private func defaultRequestOptions(
-        timeout: DispatchTimeInterval? = .none
+        timeout: Duration? = .none
     ) -> HTTPClient.Request.Options {
         var options = HTTPClient.Request.Options()
         options.timeout = timeout

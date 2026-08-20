@@ -52,12 +52,11 @@ package struct SBOMCreator {
         let results = try await createSBOMs()
         
         let duration = ContinuousClock.Instant.now - sbomStartTime
-        let formattedDuration = duration.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 2, rounded: .up)))
         
         for result in results {
             input.outputStream.write("- created \(result.spec.concreteSpec) v\(SBOMVersionRegistry.getLatestVersion(for: result.spec)) SBOM at \(result.path.pathString)\n")
         }
-        input.outputStream.write("SBOMs created  (\(formattedDuration))\n")
+        input.outputStream.write("SBOMs created  (\(duration.descriptionInSeconds))\n")
     }
 
     internal func createSBOMs() async throws -> [SBOMResult] {

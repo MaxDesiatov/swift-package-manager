@@ -434,7 +434,7 @@ extension PluginModule {
             builtToolPaths: builtToolPaths
         )
 
-        let startTime = DispatchTime.now()
+        let startTime = SuspendingClock.now
 
         let success: Bool
         let invocationError: Error?
@@ -464,7 +464,7 @@ extension PluginModule {
             success = false
             invocationError = error
         }
-        let duration = startTime.distance(to: .now())
+        let duration = SuspendingClock.now - startTime
 
         var diagnostics = delegate.diagnostics
         if let invocationError {
@@ -682,7 +682,7 @@ public struct BuildToolPluginInvocationResult {
     public var succeeded: Bool
 
     /// Duration of the plugin invocation.
-    public var duration: DispatchTimeInterval
+    public var duration: Duration
 
     /// Any diagnostics emitted by the plugin.
     public var diagnostics: [Basics.Diagnostic]

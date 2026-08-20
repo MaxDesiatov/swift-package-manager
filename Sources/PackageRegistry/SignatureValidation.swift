@@ -64,7 +64,7 @@ struct SignatureValidation {
         version: Version,
         content: Data,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> SigningEntity? {
@@ -101,7 +101,7 @@ struct SignatureValidation {
         version: Version,
         content: Data,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
@@ -127,7 +127,7 @@ struct SignatureValidation {
         version: Version,
         content: Data,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> SigningEntity? {
@@ -320,7 +320,7 @@ struct SignatureValidation {
         toolsVersion: ToolsVersion?,
         manifestContent: String,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> SigningEntity? {
@@ -359,7 +359,7 @@ struct SignatureValidation {
         toolsVersion: ToolsVersion?,
         manifestContent: String,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope,
         callbackQueue: DispatchQueue,
@@ -387,7 +387,7 @@ struct SignatureValidation {
         toolsVersion: ToolsVersion?,
         manifestContent: String,
         configuration: RegistryConfiguration.Security.Signing,
-        timeout: DispatchTimeInterval?,
+        timeout: Duration?,
         fileSystem: FileSystem,
         observabilityScope: ObservabilityScope
     ) async throws -> SigningEntity? {

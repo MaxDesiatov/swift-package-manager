@@ -19,7 +19,7 @@ public struct HTTPClientConfiguration: Sendable {
 
     public init(
         requestHeaders: HTTPClientHeaders? = nil,
-        requestTimeout: SendableTimeInterval? = nil,
+        requestTimeout: Duration? = nil,
         authorizationProvider: AuthorizationProvider? = nil,
         retryStrategy: HTTPClientRetryStrategy? = nil,
         circuitBreakerStrategy: HTTPClientCircuitBreakerStrategy? = nil,
@@ -36,8 +36,7 @@ public struct HTTPClientConfiguration: Sendable {
     }
 
     public var requestHeaders: HTTPClientHeaders?
-    // FIXME: replace with `Duration` when that's available for back-deployment or minimum macOS is bumped to 13.0+
-    public var requestTimeout: SendableTimeInterval?
+    public var requestTimeout: Duration?
     public var authorizationProvider: AuthorizationProvider?
     public var retryStrategy: HTTPClientRetryStrategy?
     public var circuitBreakerStrategy: HTTPClientCircuitBreakerStrategy?
@@ -45,10 +44,46 @@ public struct HTTPClientConfiguration: Sendable {
     public var maxConcurrentRequestsPerHost: Int?
 }
 
-public enum HTTPClientRetryStrategy: Sendable {
-    case exponentialBackoff(maxAttempts: Int, baseDelay: SendableTimeInterval)
+/// Makes `maxAttempts` attempts in total, doubling the delay before each retry and adding 1 to 10
+/// milliseconds of jitter.
+public struct HTTPClientRetryStrategy: Sendable {
+    public var maxAttempts: Int
+    public var baseDelay: Duration
+
+    public init(maxAttempts: Int, baseDelay: Duration) {
+        self.maxAttempts = maxAttempts
+        self.baseDelay = baseDelay
+    }
 }
 
-public enum HTTPClientCircuitBreakerStrategy: Sendable {
-    case hostErrors(maxErrors: Int, age: SendableTimeInterval)
+extension HTTPClientRetryStrategy {
+    /// `1 << n` reaches the sign bit at `n == Int.bitWidth - 1`, which is 31 where `Int` is 32 bits
+    /// wide. 2^30 already exceeds any practical retry window.
+    static let maximumBackoffDoublings = 30
+
+    /// The delay to wait after request `requestNumber` failed, or `nil` once the attempts are exhausted.
+    func retryDelay(forRequestNumber requestNumber: Int) -> Duration? {
+        guard requestNumber < self.maxAttempts - 1 else {
+            return nil
+        }
+        let exponential = 1 << min(requestNumber, Self.maximumBackoffDoublings)
+        return self.baseDelay * exponential + .milliseconds(Int.random(in: 1 ... 10))
+    }
+}
+
+/// Rejects requests to a host that has returned `maxErrors` errors, until `age` has elapsed since the last one.
+public struct HTTPClientCircuitBreakerStrategy: Sendable {
+    public var maxErrors: Int
+    public var age: Duration
+
+    public init(maxErrors: Int, age: Duration) {
+        self.maxErrors = maxErrors
+        self.age = age
+    }
+}
+
+extension HTTPClientCircuitBreakerStrategy {
+    func isOpen(errorCount: Int, lastError: Date, now: Date = Date()) -> Bool {
+        errorCount >= self.maxErrors && now.timeIntervalSince(lastError) <= self.age.timeInterval
+    }
 }

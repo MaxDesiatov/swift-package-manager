@@ -21,8 +21,6 @@ import enum Basics.SignpostName
 import struct Basics.SourceControlURL
 import class Basics.ThreadSafeKeyValueStore
 import class Dispatch.DispatchGroup
-import struct Dispatch.DispatchTime
-import enum Dispatch.DispatchTimeInterval
 import struct PackageGraph.Assignment
 import enum PackageGraph.BoundVersion
 import enum PackageGraph.ContainerUpdateStrategy
@@ -66,10 +64,10 @@ extension Workspace {
         dryRun: Bool = false,
         observabilityScope: ObservabilityScope
     ) async throws -> [(PackageReference, Workspace.PackageStateChange)]? {
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         self.delegate?.willUpdateDependencies()
         defer {
-            self.delegate?.didUpdateDependencies(duration: start.distance(to: .now()))
+            self.delegate?.didUpdateDependencies(duration: SuspendingClock.now - start)
         }
 
 //        self.enabledTraitsMap = [:]
@@ -289,10 +287,10 @@ extension Workspace {
         resolvedFileStrategy: ResolvedFileStrategy,
         observabilityScope: ObservabilityScope
     ) async throws -> DependencyManifests {
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         self.delegate?.willResolveDependencies()
         defer {
-            self.delegate?.didResolveDependencies(duration: start.distance(to: .now()))
+            self.delegate?.didResolveDependencies(duration: SuspendingClock.now - start)
         }
 
         switch resolvedFileStrategy {
@@ -1497,7 +1495,7 @@ private struct WorkspaceDependencyResolverDelegate: DependencyResolverDelegate {
         }
     }
 
-    func didResolve(term: Term, version: Version, duration: DispatchTimeInterval) {
+    func didResolve(term: Term, version: Version, duration: Duration) {
         self.workspaceDelegate?.didComputeVersion(
             package: term.node.package.identity,
             location: term.node.package.locationString,

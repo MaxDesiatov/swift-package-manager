@@ -24,7 +24,7 @@ class PackageDescriptionLoadingTests: XCTestCase, ManifestLoaderDelegate {
         // noop
     }
 
-    func didLoad(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didLoad(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         // noop
     }
 
@@ -32,7 +32,7 @@ class PackageDescriptionLoadingTests: XCTestCase, ManifestLoaderDelegate {
         // noop
     }
 
-    func didParse(packageIdentity: PackageIdentity, packageLocation: String, duration: DispatchTimeInterval) {
+    func didParse(packageIdentity: PackageIdentity, packageLocation: String, duration: Duration) {
         // noop
     }
 
@@ -40,7 +40,7 @@ class PackageDescriptionLoadingTests: XCTestCase, ManifestLoaderDelegate {
         // noop
     }
 
-    func didCompile(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didCompile(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         // noop
     }
 
@@ -48,7 +48,7 @@ class PackageDescriptionLoadingTests: XCTestCase, ManifestLoaderDelegate {
         // noop
     }
 
-    func didEvaluate(packageIdentity: PackageModel.PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didEvaluate(packageIdentity: PackageModel.PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         parsedManifest.put(manifestPath)
     }
 
@@ -144,7 +144,7 @@ final class ManifestTestDelegate: TestManifestLoaderDelegate {
         // noop
     }
 
-    func didLoad(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didLoad(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         self.loaded.append(manifestPath)
     }
 
@@ -152,7 +152,7 @@ final class ManifestTestDelegate: TestManifestLoaderDelegate {
         // noop
     }
 
-    func didParse(packageIdentity: PackageIdentity, packageLocation: String, duration: DispatchTimeInterval) {
+    func didParse(packageIdentity: PackageIdentity, packageLocation: String, duration: Duration) {
         // noop
     }
 
@@ -160,7 +160,7 @@ final class ManifestTestDelegate: TestManifestLoaderDelegate {
         // noop
     }
 
-    func didCompile(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didCompile(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         // noop
     }
 
@@ -168,7 +168,7 @@ final class ManifestTestDelegate: TestManifestLoaderDelegate {
         // noop
     }
 
-    func didEvaluate(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: DispatchTimeInterval) {
+    func didEvaluate(packageIdentity: PackageIdentity, packageLocation: String, manifestPath: AbsolutePath, duration: Duration) {
         self.parsed.append(manifestPath)
     }
 

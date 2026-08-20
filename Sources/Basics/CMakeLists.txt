@@ -28,6 +28,7 @@ add_library(Basics
   Concurrency/ThrowingDefer.swift
   Concurrency/TokenBucket.swift
   DispatchTimeInterval+Extensions.swift
+  Duration+Extensions.swift
   Environment/ConfigurableEnvVar.swift
   Environment/Environment.swift
   Environment/EnvironmentKey.swift
@@ -73,7 +74,6 @@ add_library(Basics
   ProgressAnimation/ThrottledProgressAnimation.swift
   SQLite.swift
   Sandbox.swift
-  SendableTimeInterval.swift
   Serialization/SerializedJSON.swift
   SwiftVersion.swift
   SQLiteBackedCache.swift

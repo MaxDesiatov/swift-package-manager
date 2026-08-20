@@ -485,7 +485,7 @@ final class LLBuildProgressTracker: LLBuildBuildSystemDelegate, SwiftCompilerOut
         }
     }
 
-    func buildComplete(success: Bool, duration: DispatchTimeInterval, subsetDescriptor: String? = nil) {
+    func buildComplete(success: Bool, duration: Duration, subsetDescriptor: String? = nil) {
         let subsetString = if let subsetDescriptor {
             "of \(subsetDescriptor) "
         } else {

@@ -763,7 +763,7 @@ final class PluginInvocationTests: XCTestCase {
             // NTFS does not have nanosecond granularity (nor is this is a guaranteed file
             // system feature on all file systems). Add a sleep before the execution to ensure that we have sufficient
             // precision to read a difference.
-            try await Task.sleep(nanoseconds: UInt64(SendableTimeInterval.seconds(1).nanoseconds()!))
+            try await Task.sleep(for: .seconds(1))
 
             // Recompile the plugin again.
             let thirdExecModTime: Date

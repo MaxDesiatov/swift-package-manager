@@ -12,7 +12,6 @@
 
 import Basics
 import CoreCommands
-import Dispatch
 import class Foundation.ByteCountFormatter
 import struct Foundation.URL
 import OrderedCollections
@@ -64,7 +63,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         self.outputHandler("Fetching \(packageLocation ?? package.description)\(fetchDetails.fromCache ? " from cache" : "")", .always)
     }
 
-    func didFetchPackage(package: PackageIdentity, packageLocation: String?, result: Result<PackageFetchDetails, Error>, duration: DispatchTimeInterval) {
+    func didFetchPackage(package: PackageIdentity, packageLocation: String?, result: Result<PackageFetchDetails, Error>, duration: Duration) {
         guard case .success(let fetchDetails) = result, !self.observabilityScope.errorsReported else {
             return
         }
@@ -102,7 +101,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         self.outputHandler("Updating \(url)", .always)
     }
 
-    func didUpdateRepository(package: PackageIdentity, repository url: String, duration: DispatchTimeInterval) {
+    func didUpdateRepository(package: PackageIdentity, repository url: String, duration: Duration) {
         self.outputHandler("Updated \(url) (\(duration.descriptionInSeconds))", .always)
     }
 
@@ -114,7 +113,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         self.outputHandler("Creating working copy for \(url)", .always)
     }
 
-    func didCheckOut(package: PackageIdentity, repository url: String, revision: String, at path: AbsolutePath, duration: DispatchTimeInterval) {
+    func didCheckOut(package: PackageIdentity, repository url: String, revision: String, at path: AbsolutePath, duration: Duration) {
         self.outputHandler("Working copy of \(url) resolved at \(revision)", .always)
     }
 
@@ -130,7 +129,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         self.outputHandler("Computing version for \(location)", .always)
     }
 
-    func didComputeVersion(package: PackageIdentity, location: String, version: String, duration: DispatchTimeInterval) {
+    func didComputeVersion(package: PackageIdentity, location: String, version: String, duration: Duration) {
         self.outputHandler("Computed \(location) at \(version) (\(duration.descriptionInSeconds))", .always)
     }
 
@@ -142,7 +141,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         }
     }
 
-    func didDownloadBinaryArtifact(from url: String, result: Result<(path: AbsolutePath, fromCache: Bool), Error>, duration: DispatchTimeInterval) {
+    func didDownloadBinaryArtifact(from url: String, result: Result<(path: AbsolutePath, fromCache: Bool), Error>, duration: Duration) {
         guard case .success(let fetchDetails) = result, !self.observabilityScope.errorsReported else {
             return
         }
@@ -200,7 +199,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         package: PackageIdentity,
         from url: String,
         result: Result<(path: AbsolutePath, fromCache: Bool), Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     ) {
         guard case .success(let fetchDetails) = result, !self.observabilityScope.errorsReported else {
             return
@@ -258,7 +257,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         os_signpost(.begin, name: SignpostName.updatingDependencies)
     }
 
-    public func didUpdateDependencies(duration: DispatchTimeInterval) {
+    public func didUpdateDependencies(duration: Duration) {
         self.observabilityScope.emit(debug: "Dependencies updated in (\(duration.descriptionInSeconds))")
         os_signpost(.end, name: SignpostName.updatingDependencies)
     }
@@ -268,7 +267,7 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         os_signpost(.begin, name: SignpostName.resolvingDependencies)
     }
 
-    public func didResolveDependencies(duration: DispatchTimeInterval) {
+    public func didResolveDependencies(duration: Duration) {
         self.observabilityScope.emit(debug: "Dependencies resolved in (\(duration.descriptionInSeconds))")
         os_signpost(.end, name: SignpostName.resolvingDependencies)
     }
@@ -278,26 +277,26 @@ final class CommandWorkspaceDelegate: WorkspaceDelegate {
         os_signpost(.begin, name: SignpostName.loadingGraph)
     }
 
-    func didLoadGraph(duration: DispatchTimeInterval) {
+    func didLoadGraph(duration: Duration) {
         self.observabilityScope.emit(debug: "Graph loaded in (\(duration.descriptionInSeconds))")
         os_signpost(.end, name: SignpostName.loadingGraph)
     }
 
-    func didCompileManifest(packageIdentity: PackageIdentity, packageLocation: String, duration: DispatchTimeInterval) {
+    func didCompileManifest(packageIdentity: PackageIdentity, packageLocation: String, duration: Duration) {
         self.observabilityScope.emit(debug: "Compiled manifest for '\(packageIdentity)' (from '\(packageLocation)') in \(duration.descriptionInSeconds)")
     }
 
-    func didEvaluateManifest(packageIdentity: PackageIdentity, packageLocation: String, duration: DispatchTimeInterval) {
+    func didEvaluateManifest(packageIdentity: PackageIdentity, packageLocation: String, duration: Duration) {
         self.observabilityScope.emit(debug: "Evaluated manifest for '\(packageIdentity)' (from '\(packageLocation)') in \(duration.descriptionInSeconds)")
     }
 
-    func didLoadManifest(packageIdentity: PackageIdentity, packagePath: AbsolutePath, url: String, version: Version?, packageKind: PackageReference.Kind, manifest: Manifest?, diagnostics: [Basics.Diagnostic], duration: DispatchTimeInterval) {
+    func didLoadManifest(packageIdentity: PackageIdentity, packagePath: AbsolutePath, url: String, version: Version?, packageKind: PackageReference.Kind, manifest: Manifest?, diagnostics: [Basics.Diagnostic], duration: Duration) {
         self.observabilityScope.emit(debug: "Loaded manifest for '\(packageIdentity)' (from '\(url)') in \(duration.descriptionInSeconds)")
     }
 
     // noop
     func willCheckOut(package: PackageIdentity, repository url: String, revision: String, at path: AbsolutePath) {}
-    func didCreateWorkingCopy(package: PackageIdentity, repository url: String, at path: AbsolutePath, duration: DispatchTimeInterval) {}
+    func didCreateWorkingCopy(package: PackageIdentity, repository url: String, at path: AbsolutePath, duration: Duration) {}
     func resolvedFileChanged() {}
     func didDownloadAllBinaryArtifacts() {}
     func willCompileManifest(packageIdentity: PackageIdentity, packageLocation: String) {}

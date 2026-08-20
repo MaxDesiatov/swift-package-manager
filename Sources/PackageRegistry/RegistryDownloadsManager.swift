@@ -87,7 +87,7 @@ public class RegistryDownloadsManager: AsyncCancellable {
                     // make sure destination is free.
                     try? self.fileSystem.removeFileTree(packagePath)
 
-                    let start = DispatchTime.now()
+                    let start = SuspendingClock.now
                     do {
                         let result = try await self.downloadAndPopulateCache(
                             package: package,
@@ -96,10 +96,10 @@ public class RegistryDownloadsManager: AsyncCancellable {
                             observabilityScope: observabilityScope
                         )
                         // inform delegate that we finished to fetch
-                        let duration = start.distance(to: .now())
+                        let duration = SuspendingClock.now - start
                         delegate?.emit { $0.didFetch(package: package, version: version, result: .success(result), duration: duration) }
                     } catch {
-                        let duration = start.distance(to: .now())
+                        let duration = SuspendingClock.now - start
                         delegate?.emit { $0.didFetch(package: package, version: version, result: .failure(error), duration: duration) }
                         throw error
                     }
@@ -315,7 +315,7 @@ public protocol RegistryDownloadsManagerDelegate: Sendable {
         package: PackageIdentity,
         version: Version,
         result: Result<RegistryDownloadsManager.FetchDetails, Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
 
     /// Called every time the progress of a repository fetch operation updates.

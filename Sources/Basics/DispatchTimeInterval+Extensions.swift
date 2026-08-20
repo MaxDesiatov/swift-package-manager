@@ -44,21 +44,6 @@ extension DispatchTimeInterval {
         }
     }
 
-    public func milliseconds() -> Int? {
-        switch self {
-        case .seconds(let value):
-            return value.multipliedReportingOverflow(by: 1000).partialValue
-        case .milliseconds(let value):
-            return value
-        case .microseconds(let value):
-            return Int(Double(value) / 1000)
-        case .nanoseconds(let value):
-            return Int(Double(value) / 1_000_000)
-        default:
-            return nil
-        }
-    }
-
     public func seconds() -> Int? {
         switch self {
         case .seconds(let value):
@@ -71,25 +56,6 @@ extension DispatchTimeInterval {
             return Int(Double(value) / 1_000_000_000)
         default:
             return nil
-        }
-    }
-
-    public var descriptionInSeconds: String {
-        switch self {
-        case .seconds(let value):
-            return "\(value)s"
-        case .milliseconds(let value):
-            return String(format: "%.2f", Double(value) / Double(1000)) + "s"
-        case .microseconds(let value):
-            return String(format: "%.2f", Double(value) / Double(1_000_000)) + "s"
-        case .nanoseconds(let value):
-            return String(format: "%.2f", Double(value) / Double(1_000_000_000)) + "s"
-        case .never:
-            return "n/a"
-        #if canImport(Darwin)
-        @unknown default:
-            return "n/a"
-        #endif
         }
     }
 }

@@ -734,8 +734,7 @@ public final class SwiftBuildSystem: SPMBuildCore.BuildSystem {
                         guard !self.logLevel.isQuiet else { return }
                         buildMessageHandler.progressAnimation.complete(success: true)
                         let duration = ContinuousClock.Instant.now - buildStartTime
-                        let formattedDuration = duration.formatted(.units(allowed: [.seconds], fractionalPart: .show(length: 2, rounded: .up)))
-                        self.outputStream.send("Build complete! (\(formattedDuration))\n")
+                        self.outputStream.send("Build complete! (\(duration.descriptionInSeconds))\n")
                         self.outputStream.flush()
                     case .failed:
                         self.observabilityScope.emit(error: "Build failed")

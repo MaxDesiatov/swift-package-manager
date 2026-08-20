@@ -32,7 +32,7 @@ public protocol PrebuiltsManagerDelegate {
         for package: PackageIdentity,
         from url: String,
         result: Result<(path: AbsolutePath, fromCache: Bool), Error>,
-        duration: DispatchTimeInterval
+        duration: Duration
     )
     /// The workspace is downloading a binary artifact.
     func downloadingPrebuilt(
@@ -329,10 +329,7 @@ extension Workspace {
                 )
                 request.options.authorizationProvider =
                 self.authorizationProvider?.httpAuthorizationHeader(for:)
-                request.options.retryStrategy = .exponentialBackoff(
-                    maxAttempts: 3,
-                    baseDelay: .milliseconds(50)
-                )
+                request.options.retryStrategy = .init(maxAttempts: 3, baseDelay: .milliseconds(50))
                 request.options.validResponseCodes = [200]
 
                 do {
@@ -413,7 +410,7 @@ extension Workspace {
                         components: package.identity.description, version.description, artifactFile
                     )
 
-                    let fetchStart = DispatchTime.now()
+                    let fetchStart = SuspendingClock.now
                     if artifactURL.scheme == "file" {
                         let artifactPath = try AbsolutePath(validating: artifactURL.path)
                         if fileSystem.exists(artifactPath) {
@@ -427,7 +424,7 @@ extension Workspace {
                                 for: package.identity,
                                 from: artifactURL.absoluteString,
                                 result: .success((destination, false)),
-                                duration: fetchStart.distance(to: .now())
+                                duration: SuspendingClock.now - fetchStart
                             )
                         } else {
                             return nil
@@ -443,10 +440,7 @@ extension Workspace {
                         )
                         request.options.authorizationProvider =
                         self.authorizationProvider?.httpAuthorizationHeader(for:)
-                        request.options.retryStrategy = .exponentialBackoff(
-                            maxAttempts: 3,
-                            baseDelay: .milliseconds(50)
-                        )
+                        request.options.retryStrategy = .init(maxAttempts: 3, baseDelay: .milliseconds(50))
                         request.options.validResponseCodes = [200]
 
                         self.delegate?.willDownloadPrebuilt(
@@ -474,7 +468,7 @@ extension Workspace {
                                 for: package.identity,
                                 from: artifactURL.absoluteString,
                                 result: .failure(error),
-                                duration: fetchStart.distance(to: .now())
+                                duration: SuspendingClock.now - fetchStart
                             )
                             return nil
                         }
@@ -488,7 +482,7 @@ extension Workspace {
                                 for: package.identity,
                                 from: artifactURL.absoluteString,
                                 result: .failure(StringError(errorString)),
-                                duration: fetchStart.distance(to: .now())
+                                duration: SuspendingClock.now - fetchStart
                             )
                             return nil
                         }
@@ -497,7 +491,7 @@ extension Workspace {
                             for: package.identity,
                             from: artifactURL.absoluteString,
                             result: .success((destination, false)),
-                            duration: fetchStart.distance(to: .now())
+                            duration: SuspendingClock.now - fetchStart
                         )
                     }
 

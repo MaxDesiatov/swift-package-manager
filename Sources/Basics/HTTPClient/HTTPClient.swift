@@ -173,11 +173,12 @@ public actor HTTPClient {
                 response: response,
                 request: request,
                 requestNumber: requestNumber
-            ), let retryDelayInNanoseconds = retryDelay.nanoseconds() {
+            ) {
                 try Task.checkCancellation()
 
-                observabilityScope?.emit(warning: "\(request.url) failed, retrying in \(retryDelay)")
-                try await Task.sleep(nanoseconds: UInt64(retryDelayInNanoseconds))
+                observabilityScope?
+                    .emit(warning: "\(request.url) failed, retrying in \(retryDelay.descriptionInSeconds)")
+                try await Task.sleep(for: retryDelay)
 
                 return try await self.executeWithStrategies(
                     request: request,
@@ -202,63 +203,40 @@ public actor HTTPClient {
         return try await task.value
     }
 
-    private func calculateRetry(response: Response, request: Request, requestNumber: Int) -> SendableTimeInterval? {
+    private func calculateRetry(response: Response, request: Request, requestNumber: Int) -> Duration? {
         guard let strategy = request.options.retryStrategy, response.statusCode >= 500 else {
             return nil
         }
-
-        switch strategy {
-        case .exponentialBackoff(let maxAttempts, let delay):
-            guard requestNumber < maxAttempts - 1 else {
-                return nil
-            }
-            let exponential = Int(min(pow(2.0, Double(requestNumber)), Double(Int.max)))
-            let delayMilli = exponential.multipliedReportingOverflow(by: delay.milliseconds() ?? 0).partialValue
-            let jitterMilli = Int.random(in: 1 ... 10)
-            return .milliseconds(delayMilli + jitterMilli)
-        }
+        return strategy.retryDelay(forRequestNumber: requestNumber)
     }
 
     private func recordErrorIfNecessary(response: Response, request: Request) {
-        guard let strategy = request.options.circuitBreakerStrategy, response.statusCode >= 500 else {
+        guard request.options.circuitBreakerStrategy != nil,
+              response.statusCode >= 500,
+              let host = request.url.host
+        else {
             return
         }
-
-        switch strategy {
-        case .hostErrors:
-            guard let host = request.url.host else {
-                return
-            }
-            // Avoid copy-on-write: remove entry from dictionary before mutating
-            let hostErrors: HostErrors
-            if var errors = self.hostsErrors.removeValue(forKey: host) {
-                errors.numberOfErrors += 1
-                errors.lastError = Date()
-                hostErrors = errors
-            } else {
-                hostErrors = HostErrors(numberOfErrors: 1, lastError: Date())
-            }
-            self.hostsErrors[host] = hostErrors
+        // Avoid copy-on-write: remove entry from dictionary before mutating
+        let hostErrors: HostErrors
+        if var errors = self.hostsErrors.removeValue(forKey: host) {
+            errors.numberOfErrors += 1
+            errors.lastError = Date()
+            hostErrors = errors
+        } else {
+            hostErrors = HostErrors(numberOfErrors: 1, lastError: Date())
         }
+        self.hostsErrors[host] = hostErrors
     }
 
     private func shouldCircuitBreak(request: Request) -> Bool {
-        guard let strategy = request.options.circuitBreakerStrategy else {
+        guard let strategy = request.options.circuitBreakerStrategy,
+              let host = request.url.host,
+              let errors = self.hostsErrors[host]
+        else {
             return false
         }
-
-        switch strategy {
-        case .hostErrors(let maxErrors, let age):
-            if let host = request.url.host, let errors = self.hostsErrors[host] {
-                if errors.numberOfErrors >= maxErrors, let age = age.timeInterval() {
-                    return Date().timeIntervalSince(errors.lastError) <= age
-                } else if errors.numberOfErrors >= maxErrors {
-                    // reset aged errors
-                    self.hostsErrors[host] = nil
-                }
-            }
-            return false
-        }
+        return strategy.isOpen(errorCount: errors.numberOfErrors, lastError: errors.lastError)
     }
 }
 

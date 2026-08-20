@@ -208,12 +208,12 @@ public class RepositoryManager: Cancellable {
 
             // Update the repository if needed
             if self.fetchRequired(repository: repository, updateStrategy: updateStrategy) {
-                let start = DispatchTime.now()
+                let start = SuspendingClock.now
 
                 self.delegate?.emit { $0.willUpdate(package: package, repository: handle.repository) }
 
                 try await self.fetchAsync(repository)
-                let duration = start.distance(to: .now())
+                let duration = SuspendingClock.now - start
                 self.delegate?.emit { $0.didUpdate(package: package, repository: handle.repository, duration: duration) }
             }
 
@@ -227,7 +227,7 @@ public class RepositoryManager: Cancellable {
         self.delegate?.emit { $0.willFetch(package: package, repository: handle.repository, details: details) }
 
         // perform the fetch
-        let start = DispatchTime.now()
+        let start = SuspendingClock.now
         do {
             // make sure destination is free.
             try? self.fileSystem.removeFileTree(repositoryPath)
@@ -240,12 +240,12 @@ public class RepositoryManager: Cancellable {
                 observabilityScope: observabilityScope
             )
             // inform delegate fetch is done
-            let duration = start.distance(to: .now())
+            let duration = SuspendingClock.now - start
             self.delegate?.emit { $0.didFetch(package: package, repository: handle.repository, result: .success(result), duration: duration) }
             return handle
         } catch {
             // inform delegate fetch is done
-            let duration = start.distance(to: .now())
+            let duration = SuspendingClock.now - start
             self.delegate?.emit { $0.didFetch(package: package, repository: handle.repository, result: .failure(error), duration: duration) }
             throw error
         }
@@ -624,13 +624,13 @@ public protocol RepositoryManagerDelegate: Sendable {
     func fetching(package: PackageIdentity, repository: RepositorySpecifier, objectsFetched: Int, totalObjectsToFetch: Int)
 
     /// Called when a repository has finished fetching.
-    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: DispatchTimeInterval)
+    func didFetch(package: PackageIdentity, repository: RepositorySpecifier, result: Result<RepositoryManager.FetchDetails, Error>, duration: Duration)
 
     /// Called when a repository has started updating from its remote.
     func willUpdate(package: PackageIdentity, repository: RepositorySpecifier)
 
     /// Called when a repository has finished updating from its remote.
-    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: DispatchTimeInterval)
+    func didUpdate(package: PackageIdentity, repository: RepositorySpecifier, duration: Duration)
 }
 
 extension RepositoryManager.RepositoryHandle: CustomStringConvertible {

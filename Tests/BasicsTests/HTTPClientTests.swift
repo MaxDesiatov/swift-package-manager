@@ -24,11 +24,11 @@ class HTTPClientXCTest: XCTestCase {
         let lastCall = SendableBox<Date>(Date())
         let maxAttempts = 5
         let errorCode = Int.random(in: 500 ..< 600)
-        let delay = SendableTimeInterval.milliseconds(100)
+        let delay = Duration.milliseconds(100)
 
         let httpClient = HTTPClient { _, _ in
             let count = await counter.value
-            let expectedDelta = pow(2.0, Double(count - 1)) * delay.timeInterval()!
+            let expectedDelta = pow(2.0, Double(count - 1)) * delay.timeInterval
             let delta = await Date().timeIntervalSince(lastCall.value)
             XCTAssertEqual(delta, expectedDelta, accuracy: 0.1)
 
@@ -37,7 +37,7 @@ class HTTPClientXCTest: XCTestCase {
             return .init(statusCode: errorCode)
         }
         var request = HTTPClient.Request(method: .get, url: "http://test")
-        request.options.retryStrategy = .exponentialBackoff(maxAttempts: maxAttempts, baseDelay: delay)
+        request.options.retryStrategy = .init(maxAttempts: maxAttempts, baseDelay: delay)
 
         let response = try await httpClient.execute(request)
         XCTAssertEqual(response.statusCode, errorCode)
@@ -268,10 +268,10 @@ struct HTTPClientTests {
     func hostCircuitBreaker() async throws {
         let maxErrors = 5
         let errorCode = Int.random(in: 500 ..< 600)
-        let age = SendableTimeInterval.seconds(5)
+        let age = Duration.seconds(5)
 
         let host = "http://tes-\(UUID().uuidString).com"
-        let configuration = HTTPClientConfiguration(circuitBreakerStrategy: .hostErrors(maxErrors: maxErrors, age: age))
+        let configuration = HTTPClientConfiguration(circuitBreakerStrategy: .init(maxErrors: maxErrors, age: age))
         let httpClient = HTTPClient(configuration: configuration) { _, _ in
                 .init(statusCode: errorCode)
         }
@@ -314,7 +314,7 @@ struct HTTPClientTests {
 
         let host = "http://tes-\(UUID().uuidString).com"
         let configuration = HTTPClientConfiguration(
-            circuitBreakerStrategy: .hostErrors(
+            circuitBreakerStrategy: .init(
                 maxErrors: maxErrors,
                 age: .milliseconds(ageInMilliseconds)
             )
@@ -347,8 +347,7 @@ struct HTTPClientTests {
 
         for index in (0 ..< total) {
             // age it
-            let sleepInterval = SendableTimeInterval.milliseconds(ageInMilliseconds)
-            try await Task.sleep(nanoseconds: UInt64(sleepInterval.nanoseconds()!))
+            try await Task.sleep(for: .milliseconds(ageInMilliseconds))
             let response = try await httpClient.get("\(host)/\(index)/okay")
             count.increment()
             #expect(response.statusCode == 200)
@@ -593,4 +592,88 @@ struct HTTPClientTests {
         #expect(headers == expected, sourceLocation: sourceLocation)
     }
 
+}
+
+struct HTTPClientRetryStrategyTests {
+    private static let baseDelay = Duration.milliseconds(100)
+    private static let jitterRange = Duration.milliseconds(1) ... Duration.milliseconds(10)
+
+    @Test
+    func returnsNoDelayOnceAttemptsAreExhausted() {
+        let strategy = HTTPClientRetryStrategy(maxAttempts: 3, baseDelay: Self.baseDelay)
+        #expect(strategy.retryDelay(forRequestNumber: 0) != nil)
+        #expect(strategy.retryDelay(forRequestNumber: 1) != nil)
+        #expect(strategy.retryDelay(forRequestNumber: 2) == nil)
+        #expect(strategy.retryDelay(forRequestNumber: 3) == nil)
+    }
+
+    @Test(arguments: [
+        (requestNumber: 0, backoff: Duration.milliseconds(100)),
+        (requestNumber: 1, backoff: Duration.milliseconds(200)),
+        (requestNumber: 2, backoff: Duration.milliseconds(400)),
+        (requestNumber: 3, backoff: Duration.milliseconds(800)),
+        (requestNumber: 4, backoff: Duration.milliseconds(1_600)),
+    ])
+    func doublesTheBaseDelayPerAttempt(requestNumber: Int, backoff: Duration) throws {
+        let strategy = HTTPClientRetryStrategy(maxAttempts: 100, baseDelay: Self.baseDelay)
+        let delay = try #require(strategy.retryDelay(forRequestNumber: requestNumber))
+        #expect(Self.jitterRange.contains(delay - backoff))
+    }
+
+    /// Where `Int` is 32 bits wide (`wasm32-unknown-wasip1`), an unsaturated exponent reaches the
+    /// sign bit at `requestNumber == 31`, making the backoff an immediate retry, then zero above it.
+    /// The bound is spelled as a literal so the expectation does not track the constant under test.
+    @Test(arguments: [30, 31, 32, 63, 64, Int.max - 2])
+    func saturatesTheExponentAt2Pow30(requestNumber: Int) throws {
+        let strategy = HTTPClientRetryStrategy(maxAttempts: .max, baseDelay: Self.baseDelay)
+        let delay = try #require(strategy.retryDelay(forRequestNumber: requestNumber))
+        #expect(Self.jitterRange.contains(delay - Self.baseDelay * 1_073_741_824))
+    }
+
+    @Test
+    func theBackoffCeilingStaysPositiveInA32BitInt() {
+        #expect(HTTPClientRetryStrategy.maximumBackoffDoublings < Int32.bitWidth - 1)
+        #expect((1 as Int32) << HTTPClientRetryStrategy.maximumBackoffDoublings > 0)
+    }
+
+    /// `Duration.milliseconds(_:)` has a `Double` overload, which an inferred `.random(in: 1 ... 10)`
+    /// selects in preference to the integer one, yielding a fractional millisecond.
+    @Test
+    func jitterIsAWholeNumberOfMilliseconds() throws {
+        let strategy = HTTPClientRetryStrategy(maxAttempts: 100, baseDelay: Self.baseDelay)
+        for _ in 0 ..< 100 {
+            let delay = try #require(strategy.retryDelay(forRequestNumber: 0))
+            let jitter = delay - Self.baseDelay
+            #expect(jitter.components.seconds == 0)
+            #expect(jitter.components.attoseconds % 1_000_000_000_000_000 == 0, "\(jitter) is not whole milliseconds")
+        }
+    }
+}
+
+struct HTTPClientCircuitBreakerStrategyTests {
+    private let strategy = HTTPClientCircuitBreakerStrategy(maxErrors: 5, age: .seconds(30))
+    private let lastError = Date(timeIntervalSinceReferenceDate: 0)
+
+    private func isOpen(errorCount: Int, secondsSinceLastError: TimeInterval) -> Bool {
+        self.strategy.isOpen(
+            errorCount: errorCount,
+            lastError: self.lastError,
+            now: self.lastError.addingTimeInterval(secondsSinceLastError)
+        )
+    }
+
+    @Test
+    func staysClosedBelowTheErrorThreshold() {
+        #expect(self.isOpen(errorCount: 4, secondsSinceLastError: 0) == false)
+    }
+
+    @Test
+    func opensAtTheErrorThreshold() {
+        #expect(self.isOpen(errorCount: 5, secondsSinceLastError: 0))
+    }
+
+    @Test(arguments: [(29.0, true), (30.0, true), (30.001, false), (31.0, false)])
+    func closesOnceTheLastErrorIsOlderThanTheAge(secondsSinceLastError: TimeInterval, expected: Bool) {
+        #expect(self.isOpen(errorCount: 5, secondsSinceLastError: secondsSinceLastError) == expected)
+    }
 }
