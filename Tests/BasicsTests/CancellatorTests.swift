@@ -22,7 +22,11 @@ final class CancellatorTests: XCTestCase {
         let observability = ObservabilitySystem.makeForTesting()
         let cancellator = Cancellator(observabilityScope: observability.topScope)
         let worker = Worker(name: "test")
-        cancellator.register(name: worker.name, handler: worker.cancel)
+        let handlerDeadline = ThreadSafeBox<SuspendingClock.Instant?>()
+        cancellator.register(name: worker.name) { (deadline: SuspendingClock.Instant) in
+            handlerDeadline.put(deadline)
+            worker.cancel()
+        }
 
         let startSemaphore = DispatchSemaphore(value: 0)
         let finishSemaphore = DispatchSemaphore(value: 0)
@@ -40,6 +44,12 @@ final class CancellatorTests: XCTestCase {
 
         let cancelled = cancellator._cancel(deadline: cancellationDeadline)
         XCTAssertEqual(cancelled, 1)
+
+        // The upper bound catches handlers being given the cycle's own deadline, the lower bound catches them
+        // being given none of the window.
+        let received = try XCTUnwrap(handlerDeadline.get())
+        XCTAssertLessThan(received, cancellationDeadline)
+        XCTAssertGreaterThan(received, cancellationDeadline - .seconds(3))
 
         XCTAssertEqual(.success, finishSemaphore.wait(timeout: finishDeadline + .seconds(5)), "timeout finishing tasks")
 

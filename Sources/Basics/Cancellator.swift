@@ -143,6 +143,14 @@ public final class Cancellator: Cancellable, Sendable {
         self._cancel(deadline: deadline)
     }
 
+    /// Four fifths of the window still open at `now`, or `deadline` itself once that window has closed.
+    static func handlersDeadline(
+        for deadline: SuspendingClock.Instant,
+        at now: SuspendingClock.Instant
+    ) -> SuspendingClock.Instant {
+        deadline - max(.zero, deadline - now) / 5
+    }
+
     // marked internal for testing
     @discardableResult
     internal func _cancel(deadline: SuspendingClock.Instant? = .none) -> Int {
@@ -153,8 +161,7 @@ public final class Cancellator: Cancellable, Sendable {
 
         let now = SuspendingClock.now
         let deadline = deadline ?? now + .seconds(30)
-        // Without the clamp an elapsed deadline would push the handlers' deadline past the overall one.
-        let handlersDeadline = deadline - max(.zero, deadline - now) / 5
+        let handlersDeadline = Self.handlersDeadline(for: deadline, at: now)
 
         let cancellationHandlers = self.registry.get()
         let cancelled = ThreadSafeArrayStore<String>()
@@ -176,7 +183,7 @@ public final class Cancellator: Cancellable, Sendable {
             }
         }
 
-        if case .timedOut = group.wait(timeout: deadline.dispatchTime) {
+        if case .timedOut = group.wait(timeout: deadline.dispatchTime()) {
             self.observabilityScope?
                 .emit(
                     warning: "timeout waiting for cancellation with \(cancellationHandlers.count - cancelled.count) cancellation handlers remaining"
@@ -229,7 +236,7 @@ extension AsyncProcess {
         // start a thread to see if we need to terminate more forcibly
         let forceKillSemaphore = DispatchSemaphore(value: 0)
         let forceKillThread = TSCBasic.Thread {
-            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime) {
+            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime()) {
                 // send a force-kill signal         // ignore-unacceptable-language
                 #if os(Windows)
                 self.signal(SIGTERM)
@@ -259,7 +266,7 @@ extension Foundation.Process {
         // start a thread to see if we need to terminate more forcibly
         let forceKillSemaphore = DispatchSemaphore(value: 0)
         let forceKillThread = TSCBasic.Thread {
-            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime) {
+            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime()) {
                 guard self.isRunning else {
                     return
                 }
@@ -278,7 +285,14 @@ extension Foundation.Process {
 #endif
 
 extension SuspendingClock.Instant {
-    fileprivate var dispatchTime: DispatchTime {
-        DispatchTime.now() + (self - .now).timeInterval
+    /// The `DispatchTime` denoting the same moment as this instant.
+    ///
+    /// `base` and `now` must be readings of the two clocks taken adjacently; a stale `now` shifts the result
+    /// earlier by the staleness.
+    func dispatchTime(
+        from base: DispatchTime = .now(),
+        at now: SuspendingClock.Instant = .now
+    ) -> DispatchTime {
+        base + (self - now).timeInterval
     }
 }

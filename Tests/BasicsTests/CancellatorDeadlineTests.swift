@@ -11,77 +11,53 @@
 //===----------------------------------------------------------------------===//
 
 @testable import Basics
-import _InternalTestSupport
+import Dispatch
 import Testing
 
-import class Foundation.Thread
-
 struct CancellatorDeadlineTests {
-    private struct Cycle {
-        let allotted: Duration?
-        let cancelled: Int
+    @Test(arguments: [Duration.seconds(30), .seconds(86_400), .seconds(1), .milliseconds(100), .nanoseconds(1)])
+    func handlersReceiveFourFifthsOfTheWindow(window: Duration) {
+        let now = SuspendingClock.now
+        let allotted = Cancellator.handlersDeadline(for: now + window, at: now) - now
+
+        // Stated as a ratio, so the expectation performs no division of its own. It holds exactly for any
+        // window that is a multiple of 5 attoseconds, which every argument above is.
+        #expect(allotted * 5 == window * 4)
     }
 
-    /// Cancels with a deadline `window` away from the moment the cycle starts, and reports how much of
-    /// that window the registered handler was given.
-    ///
-    /// `_cancel` runs on a thread of its own, for two reasons. It blocks its caller until its handlers
-    /// finish or the deadline expires, and parking a cooperative thread in that wait can starve the handler
-    /// tasks it is waiting for. Reading the clock on that same thread keeps scheduling delay out of the
-    /// measurement: `_cancel` divides the window that remains when *it* runs, so a deadline built before
-    /// the hop leaves that delay in the result.
-    private func cancellationCycle(
-        window: Duration,
-        observabilityScope: ObservabilityScope
-    ) async throws -> Cycle {
-        let cancellator = Cancellator(observabilityScope: observabilityScope)
-        let received = ThreadSafeBox<SuspendingClock.Instant?>()
-        cancellator.register(name: "probe") { (handlerDeadline: SuspendingClock.Instant) in
-            received.put(handlerDeadline)
-        }
+    @Test(arguments: [Duration.seconds(30), .milliseconds(1), .zero])
+    func anElapsedDeadlineIsNotExtended(elapsed: Duration) {
+        let now = SuspendingClock.now
+        let deadline = now - elapsed
 
-        typealias Started = (start: SuspendingClock.Instant, cancelled: Int)
-        let started = await withCheckedContinuation { (continuation: CheckedContinuation<Started, Never>) in
-            Thread.detachNewThread {
-                let start = SuspendingClock.now
-                continuation.resume(returning: (start, cancellator._cancel(deadline: start + window)))
-            }
-        }
+        #expect(Cancellator.handlersDeadline(for: deadline, at: now) == deadline)
+    }
 
-        // An elapsed deadline expires the wait inside `_cancel` before the handler has run.
-        for _ in 0 ..< 500 {
-            if received.get() != nil {
-                break
-            }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        return Cycle(allotted: received.get().map { $0 - started.start }, cancelled: started.cancelled)
+    @Test(arguments: [
+        (Duration.seconds(30), Int64(30_000_000_000)),
+        (.milliseconds(80), 80_000_000),
+        (.zero, 0),
+        (.seconds(-30), -30_000_000_000),
+    ])
+    func dispatchTimeCarriesTheOffsetFromNow(offset: Duration, nanoseconds: Int64) {
+        let base = DispatchTime.now()
+        let now = SuspendingClock.now
+
+        // Injecting both readings is what makes this exact: the accessor's own reads would otherwise land
+        // between the test's, and only a tolerance could absorb the gap. `Double(nanoseconds) / 1e9` reaches
+        // the same `Double` as `offset.timeInterval` by different arithmetic, so the two sides stay independent.
+        #expect((now + offset).dispatchTime(from: base, at: now) == base + Double(nanoseconds) / 1e9)
     }
 
     @Test
-    func handlersReceiveFourFifthsOfTheWindow() async throws {
-        let observability = ObservabilitySystem.makeForTesting()
-        // Wide enough that a loaded machine still schedules the handler inside the window.
-        let window = Duration.seconds(30)
-        let cycle = try await self.cancellationCycle(window: window, observabilityScope: observability.topScope)
+    func theDefaultReadingsAreBothTakenAtTheCallSite() {
+        let offset = Duration.seconds(30)
+        let before = DispatchTime.now()
+        let converted = (SuspendingClock.now + offset).dispatchTime()
 
-        #expect(cycle.cancelled == 1)
-        let allotted = try #require(cycle.allotted, "the handler task was not scheduled within five seconds")
-        #expect(allotted >= window * 4 / 5)
-        #expect(allotted < window * 4 / 5 + .milliseconds(100))
-        // A conversion yielding an elapsed deadline would expire the cycle's own wait and warn.
-        expectNoDiagnostics(observability.diagnostics)
-    }
-
-    @Test
-    func anElapsedDeadlineIsNotExtended() async throws {
-        let observability = ObservabilitySystem.makeForTesting()
-        let cycle = try await self.cancellationCycle(
-            window: .seconds(-30),
-            observabilityScope: observability.topScope
-        )
-
-        let allotted = try #require(cycle.allotted, "the handler task was not scheduled within five seconds")
-        #expect(allotted == .seconds(-30))
+        // Bounds the defaults rather than pinning them, since the readings they take cannot be observed from
+        // here. `dispatchTimeCarriesTheOffsetFromNow` is what pins the arithmetic they feed.
+        #expect(converted > before)
+        #expect(converted < DispatchTime.now() + (offset + .seconds(1)).timeInterval)
     }
 }
