@@ -643,7 +643,7 @@ final class LegacyHTTPClientTests: XCTestCase {
 
         XCTAssertEqual(.success, startGroup.wait(timeout: .now() + 5), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+        let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
         XCTAssertEqual(cancelled, 1, "expected to be terminated")
         XCTAssertNoDiagnostics(observability.diagnostics)
         // this releases the http handler threads that are waiting to test if the call was cancelled

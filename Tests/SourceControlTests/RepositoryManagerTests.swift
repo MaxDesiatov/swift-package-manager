@@ -688,7 +688,7 @@ final class RepositoryManagerTests: XCTestCase {
 
         XCTAssertEqual(.success, provider.startGroup.wait(timeout: .now() + 5), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+        let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
         XCTAssertEqual(cancelled, 1, "expected to be terminated")
         XCTAssertNoDiagnostics(observability.diagnostics)
         // this releases the fetch threads that are waiting to test if the call was cancelled
@@ -776,7 +776,7 @@ final class RepositoryManagerTests: XCTestCase {
                 fatalError("should not be called")
             }
 
-            func cancel(deadline: DispatchTime) throws {
+            func cancel(deadline: SuspendingClock.Instant) throws {
                 print("cancel")
             }
         }
@@ -853,7 +853,7 @@ final class RepositoryManagerTests: XCTestCase {
                 return false
             }
 
-            func cancel(deadline: DispatchTime) throws {
+            func cancel(deadline: SuspendingClock.Instant) throws {
                 fatalError("should not be called")
             }
         }
@@ -1009,7 +1009,7 @@ private class DummyRepositoryProvider: RepositoryProvider, @unchecked Sendable {
         return true
     }
 
-    func cancel(deadline: DispatchTime) throws {
+    func cancel(deadline: SuspendingClock.Instant) throws {
         // noop
     }
 

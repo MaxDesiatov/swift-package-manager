@@ -146,8 +146,8 @@ public final class RegistryClient: AsyncCancellable {
     }
 
     /// Cancel any outstanding requests
-    public func cancel(deadline: DispatchTime) async throws {
-        await self.httpClient.cancel(deadline: deadline)
+    public func cancel(deadline _: SuspendingClock.Instant) async throws {
+        await self.httpClient.cancel()
     }
 
     public func changeSigningEntityFromVersion(

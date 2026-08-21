@@ -12,7 +12,6 @@
 
 @_spi(ProcessEnvironmentBlockShim)
 import Basics
-import Dispatch
 import class Foundation.NSLock
 import class Foundation.ProcessInfo
 
@@ -443,7 +442,7 @@ public struct GitRepositoryProvider: RepositoryProvider, Cancellable {
         GitRepository(git: self.git, path: path)
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         try self.cancellator.cancel(deadline: deadline)
     }
 }

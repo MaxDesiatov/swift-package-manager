@@ -251,7 +251,7 @@ public class RepositoryManager: Cancellable {
         }
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         // ask the provider to cancel
         try self.provider.cancel(deadline: deadline)
 

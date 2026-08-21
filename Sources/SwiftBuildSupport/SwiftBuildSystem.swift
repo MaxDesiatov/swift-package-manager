@@ -1450,7 +1450,7 @@ public final class SwiftBuildSystem: SPMBuildCore.BuildSystem {
         }
     }
 
-    public func cancel(deadline: DispatchTime) throws {}
+    public func cancel(deadline _: SuspendingClock.Instant) throws {}
 
     /// Returns the package graph using the graph loader closure.
     ///

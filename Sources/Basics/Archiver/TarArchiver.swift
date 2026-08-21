@@ -12,7 +12,6 @@
 
 import Foundation
 import class Dispatch.DispatchQueue
-import struct Dispatch.DispatchTime
 import struct TSCBasic.FileSystemError
 
 #if os(Windows)
@@ -147,7 +146,7 @@ public struct TarArchiver: Archiver {
         }
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         try self.cancellator.cancel(deadline: deadline)
     }
 }

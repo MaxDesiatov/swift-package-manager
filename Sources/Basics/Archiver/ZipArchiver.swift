@@ -152,7 +152,7 @@ public struct ZipArchiver: Archiver, Cancellable {
         }
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         try self.cancellator.cancel(deadline: deadline)
     }
 }

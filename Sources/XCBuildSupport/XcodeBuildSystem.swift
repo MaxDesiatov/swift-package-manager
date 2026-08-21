@@ -12,7 +12,6 @@
 
 @_spi(SwiftPMInternal)
 import Basics
-import Dispatch
 import SPMBuildCore // for the Basics.Diagnostic extension
 import class Foundation.JSONEncoder
 import class Foundation.NSArray
@@ -342,7 +341,7 @@ public final class XcodeBuildSystem: SPMBuildCore.BuildSystem {
         return file
     }
 
-    public func cancel(deadline: DispatchTime) throws {}
+    public func cancel(deadline _: SuspendingClock.Instant) throws {}
 
     /// Returns a new instance of `XCBuildDelegate` for a build operation.
     private func createBuildDelegate() -> XCBuildDelegate {

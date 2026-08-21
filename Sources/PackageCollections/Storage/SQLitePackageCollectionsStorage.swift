@@ -100,7 +100,7 @@ final class SQLitePackageCollectionsStorage: PackageCollectionsStorage, Closable
 
             // This throws error if we have exhausted our attempts
             let delay = try exponentialBackoff.nextDelay()
-            DispatchQueue.sharedConcurrent.asyncAfter(deadline: .now() + delay) {
+            DispatchQueue.sharedConcurrent.asyncAfter(deadline: .now() + delay.timeInterval) {
                 do {
                     try db.close()
                     callback(.success(()))
@@ -109,7 +109,8 @@ final class SQLitePackageCollectionsStorage: PackageCollectionsStorage, Closable
                 }
             }
             // Add some buffer to allow `asyncAfter` to run
-            guard case .success = semaphore.wait(timeout: .now() + delay + .milliseconds(50)) else {
+            let deadline = DispatchTime.now() + (delay + .milliseconds(50)).timeInterval
+            guard case .success = semaphore.wait(timeout: deadline) else {
                 return try retryClose(db: db, exponentialBackoff: &exponentialBackoff)
             }
         }
@@ -1030,7 +1031,7 @@ final class SQLitePackageCollectionsStorage: PackageCollectionsStorage, Closable
             self.maximumAttempts = maximumAttempts
         }
 
-        mutating func nextDelay() throws -> DispatchTimeInterval {
+        mutating func nextDelay() throws -> Duration {
             guard self.canRetry else {
                 throw StringError("Maximum attempts reached")
             }

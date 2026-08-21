@@ -131,7 +131,7 @@ public class RegistryDownloadsManager: AsyncCancellable {
     }
 
     /// Cancel any outstanding requests
-    public func cancel(deadline: DispatchTime) async throws {
+    public func cancel(deadline: SuspendingClock.Instant) async throws {
         try await self.registryClient.cancel(deadline: deadline)
     }
 

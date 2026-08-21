@@ -27,7 +27,6 @@ add_library(Basics
   Concurrency/ThreadSafeKeyValueStore.swift
   Concurrency/ThrowingDefer.swift
   Concurrency/TokenBucket.swift
-  DispatchTimeInterval+Extensions.swift
   Duration+Extensions.swift
   Environment/ConfigurableEnvVar.swift
   Environment/Environment.swift

@@ -120,18 +120,11 @@ public actor HTTPClient {
         return try await self.executeWithStrategies(request: request, requestNumber: 0, observabilityScope, progress)
     }
 
-    /// Cancel all in flight network reqeusts.
-    public func cancel(deadline: DispatchTime) async {
+    /// Cancels all in-flight network requests.
+    public func cancel() async {
         for task in activeTasks {
             task.cancel()
         }
-
-        // Wait for tasks to complete or timeout
-        while !activeTasks.isEmpty && (deadline.distance(to: .now()).nanoseconds() ?? 0) > 0 {
-            await Task.yield()
-        }
-
-        // Clear out the active task list regardless of whether they completed or not
         activeTasks.removeAll()
     }
 

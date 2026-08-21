@@ -11,7 +11,6 @@
 //===----------------------------------------------------------------------===//
 
 import Basics
-import Dispatch
 import Foundation
 import SourceControl
 import struct PackageModel.CanonicalPackageURL
@@ -486,7 +485,7 @@ public final class InMemoryGitRepositoryProvider: RepositoryProvider, @unchecked
         return fetchedMap[directory] != nil || specifierMap[repository] != nil
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline _: SuspendingClock.Instant) throws {
         // noop
     }
 }

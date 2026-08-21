@@ -82,7 +82,7 @@ public struct LegacyHTTPClientRequest: Sendable {
         public init(
             addUserAgent: Bool = true,
             validResponseCodes: [Int]? = nil,
-            timeout: DispatchTimeInterval? = nil,
+            timeout: Duration? = nil,
             maximumResponseSizeInBytes: Int64? = nil,
             authorizationProvider: LegacyHTTPClientConfiguration.AuthorizationProvider? = nil,
             retryStrategy: HTTPClientRetryStrategy? = nil,
@@ -101,7 +101,7 @@ public struct LegacyHTTPClientRequest: Sendable {
 
         public var addUserAgent: Bool
         public var validResponseCodes: [Int]?
-        public var timeout: DispatchTimeInterval?
+        public var timeout: Duration?
         public var maximumResponseSizeInBytes: Int64?
         public var authorizationProvider: LegacyHTTPClientConfiguration.AuthorizationProvider?
         public var retryStrategy: HTTPClientRetryStrategy?

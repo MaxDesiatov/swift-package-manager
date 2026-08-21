@@ -27,6 +27,7 @@ final class CancellatorTests: XCTestCase {
         let startSemaphore = DispatchSemaphore(value: 0)
         let finishSemaphore = DispatchSemaphore(value: 0)
         let finishDeadline = DispatchTime.now() + .seconds(5)
+        let cancellationDeadline = SuspendingClock.now + .seconds(10)
         DispatchQueue.sharedConcurrent.async() {
             startSemaphore.signal()
             defer { finishSemaphore.signal() }
@@ -37,7 +38,7 @@ final class CancellatorTests: XCTestCase {
 
         XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(1)), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: finishDeadline + .seconds(5))
+        let cancelled = cancellator._cancel(deadline: cancellationDeadline)
         XCTAssertEqual(cancelled, 1)
 
         XCTAssertEqual(.success, finishSemaphore.wait(timeout: finishDeadline + .seconds(5)), "timeout finishing tasks")
@@ -92,7 +93,7 @@ final class CancellatorTests: XCTestCase {
             XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(5)), "timeout starting tasks")
             print("process started")
 
-            let canncelled = cancellator._cancel(deadline: .now() + .seconds(1))
+            let canncelled = cancellator._cancel(deadline: .now + .seconds(1))
             XCTAssertEqual(canncelled, 1)
 
             XCTAssertEqual(.success, finishSemaphore.wait(timeout: .now() + .seconds(5)), "timeout finishing tasks")
@@ -159,7 +160,7 @@ final class CancellatorTests: XCTestCase {
             XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(5)), "timeout starting tasks")
             print("process started")
 
-            let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+            let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
             XCTAssertEqual(cancelled, 1)
 
             XCTAssertEqual(.success, finishSemaphore.wait(timeout: .now() + .seconds(5)), "timeout finishing tasks")
@@ -226,7 +227,7 @@ final class CancellatorTests: XCTestCase {
             XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(5)), "timeout starting tasks")
             print("process started")
 
-            let canncelled = cancellator._cancel(deadline: .now() + .seconds(1))
+            let canncelled = cancellator._cancel(deadline: .now + .seconds(1))
             XCTAssertEqual(canncelled, 1)
 
             XCTAssertEqual(.success, finishSemaphore.wait(timeout: .now() + .seconds(5)), "timeout finishing tasks")
@@ -303,7 +304,7 @@ final class CancellatorTests: XCTestCase {
             print("process started")
             print(startSemaphore.output)
 
-            let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+            let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
             XCTAssertEqual(cancelled, 1)
 
             XCTAssertEqual(.success, finishSemaphore.wait(timeout: .now() + .seconds(5)), "timeout finishing tasks")
@@ -332,6 +333,7 @@ final class CancellatorTests: XCTestCase {
         let startGroup = DispatchGroup()
         let finishGroup = DispatchGroup()
         let finishDeadline = DispatchTime.now() + .seconds(5)
+        let cancellationDeadline = SuspendingClock.now + .seconds(10)
         let results = ThreadSafeKeyValueStore<String, DispatchTimeoutResult>()
         for worker in workers {
             startGroup.enter()
@@ -343,7 +345,7 @@ final class CancellatorTests: XCTestCase {
 
         XCTAssertEqual(.success, startGroup.wait(timeout: .now() + .seconds(1)), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: finishDeadline + .seconds(5))
+        let cancelled = cancellator._cancel(deadline: cancellationDeadline)
         XCTAssertEqual(cancelled, total)
 
         XCTAssertEqual(.success, finishGroup.wait(timeout: finishDeadline + .seconds(5)), "timeout finishing tasks")
@@ -378,7 +380,7 @@ final class CancellatorTests: XCTestCase {
 
         XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(1)), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+        let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
         XCTAssertEqual(cancelled, 0)
 
         testDiagnostics(observability.diagnostics) { result in
@@ -392,7 +394,7 @@ final class CancellatorTests: XCTestCase {
     func testAsyncTimeout() throws {
         struct Worker: AsyncCancellable {
             @Sendable
-            func cancel(deadline: DispatchTime) async throws {
+            func cancel(deadline: SuspendingClock.Instant) async throws {
                 try await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
@@ -408,7 +410,7 @@ final class CancellatorTests: XCTestCase {
 
         XCTAssertEqual(.success, startSemaphore.wait(timeout: .now() + .seconds(1)), "timeout starting tasks")
 
-        let cancelled = cancellator._cancel(deadline: .now() + .seconds(1))
+        let cancelled = cancellator._cancel(deadline: .now + .seconds(1))
         XCTAssertEqual(cancelled, 0)
 
         testDiagnostics(observability.diagnostics) { result in

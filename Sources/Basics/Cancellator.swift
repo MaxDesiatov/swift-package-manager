@@ -20,7 +20,7 @@ import WinSDK
 import Android
 #endif
 
-public typealias CancellationHandler = @Sendable (DispatchTime) async throws -> Void
+public typealias CancellationHandler = @Sendable (SuspendingClock.Instant) async throws -> Void
 
 public final class Cancellator: Cancellable, Sendable {
     public typealias RegistrationKey = String
@@ -53,7 +53,7 @@ public final class Cancellator: Cancellable, Sendable {
             // set shutdown handler to terminate sub-processes, etc
             _ = SetConsoleCtrlHandler({ _ in
                 // Terminate all processes on receiving an interrupt signal.
-                try? Cancellator.shared?.cancel(deadline: .now() + .seconds(30))
+                try? Cancellator.shared?.cancel(deadline: .now + .seconds(30))
 
                 // Reset the handler.
                 _ = SetConsoleCtrlHandler(nil, false)
@@ -72,7 +72,7 @@ public final class Cancellator: Cancellable, Sendable {
                 interruptSignalSource.cancel()
 
                 // Terminate all processes on receiving an interrupt signal.
-                try? self?.cancel(deadline: .now() + .seconds(30))
+                try? self?.cancel(deadline: .now + .seconds(30))
 
                 // Install the default signal handler.
                 var action = sigaction()
@@ -139,22 +139,22 @@ public final class Cancellator: Cancellable, Sendable {
         self.registry[key] = nil
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         self._cancel(deadline: deadline)
     }
 
     // marked internal for testing
     @discardableResult
-    internal func _cancel(deadline: DispatchTime? = .none) -> Int {
+    internal func _cancel(deadline: SuspendingClock.Instant? = .none) -> Int {
         self.cancelling.put(true)
 
         self.observabilityScope?
             .emit(info: "starting cancellation cycle with \(self.registry.count) cancellation handlers registered")
 
-        let deadline = deadline ?? .now() + .seconds(30)
-        // deadline for individual handlers set slightly before overall deadline
-        let delta: DispatchTimeInterval = .nanoseconds(abs(deadline.distance(to: .now()).nanoseconds() ?? 0) / 5)
-        let handlersDeadline = deadline - delta
+        let now = SuspendingClock.now
+        let deadline = deadline ?? now + .seconds(30)
+        // Without the clamp an elapsed deadline would push the handlers' deadline past the overall one.
+        let handlersDeadline = deadline - max(.zero, deadline - now) / 5
 
         let cancellationHandlers = self.registry.get()
         let cancelled = ThreadSafeArrayStore<String>()
@@ -176,7 +176,7 @@ public final class Cancellator: Cancellable, Sendable {
             }
         }
 
-        if case .timedOut = group.wait(timeout: deadline) {
+        if case .timedOut = group.wait(timeout: deadline.dispatchTime) {
             self.observabilityScope?
                 .emit(
                     warning: "timeout waiting for cancellation with \(cancellationHandlers.count - cancelled.count) cancellation handlers remaining"
@@ -192,11 +192,11 @@ public final class Cancellator: Cancellable, Sendable {
 }
 
 public protocol Cancellable {
-    func cancel(deadline: DispatchTime) throws -> Void
+    func cancel(deadline: SuspendingClock.Instant) throws -> Void
 }
 
 public protocol AsyncCancellable {
-    func cancel(deadline: DispatchTime) async throws -> Void
+    func cancel(deadline: SuspendingClock.Instant) async throws -> Void
 }
 
 public struct CancellationError: Error, CustomStringConvertible {
@@ -222,14 +222,14 @@ public struct CancellationError: Error, CustomStringConvertible {
 }
 
 extension AsyncProcess {
-    fileprivate func terminate(timeout: DispatchTime) {
+    fileprivate func terminate(timeout: SuspendingClock.Instant) {
         // send graceful shutdown signal
         self.signal(SIGINT)
 
         // start a thread to see if we need to terminate more forcibly
         let forceKillSemaphore = DispatchSemaphore(value: 0)
         let forceKillThread = TSCBasic.Thread {
-            if case .timedOut = forceKillSemaphore.wait(timeout: timeout) {
+            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime) {
                 // send a force-kill signal         // ignore-unacceptable-language
                 #if os(Windows)
                 self.signal(SIGTERM)
@@ -248,7 +248,7 @@ extension AsyncProcess {
 
 #if !canImport(Darwin) || os(macOS)
 extension Foundation.Process {
-    fileprivate func terminate(timeout: DispatchTime) {
+    fileprivate func terminate(timeout: SuspendingClock.Instant) {
         guard self.isRunning else {
             return
         }
@@ -259,7 +259,7 @@ extension Foundation.Process {
         // start a thread to see if we need to terminate more forcibly
         let forceKillSemaphore = DispatchSemaphore(value: 0)
         let forceKillThread = TSCBasic.Thread {
-            if case .timedOut = forceKillSemaphore.wait(timeout: timeout) {
+            if case .timedOut = forceKillSemaphore.wait(timeout: timeout.dispatchTime) {
                 guard self.isRunning else {
                     return
                 }
@@ -276,3 +276,9 @@ extension Foundation.Process {
     }
 }
 #endif
+
+extension SuspendingClock.Instant {
+    fileprivate var dispatchTime: DispatchTime {
+        DispatchTime.now() + (self - .now).timeInterval
+    }
+}

@@ -603,7 +603,7 @@ extension Workspace {
             )
         }
 
-        public func cancel(deadline: DispatchTime) throws {
+        public func cancel(deadline: SuspendingClock.Instant) throws {
             if let cancellableArchiver = self.archiver as? Cancellable {
                 try cancellableArchiver.cancel(deadline: deadline)
             }

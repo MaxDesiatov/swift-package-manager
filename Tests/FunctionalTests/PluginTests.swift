@@ -1072,7 +1072,7 @@ struct PluginTests {
                     )
                 } onCancel: {
                     do {
-                        try scriptRunner.cancel(deadline: .now() + .seconds(5))
+                        try scriptRunner.cancel(deadline: .now + .seconds(5))
                     } catch {
                         Issue.record("Cancelling script runner should not fail: \(error)")
                     }

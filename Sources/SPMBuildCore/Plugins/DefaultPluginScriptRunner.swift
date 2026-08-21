@@ -637,7 +637,7 @@ public struct DefaultPluginScriptRunner: PluginScriptRunner, Cancellable {
 #endif
     }
 
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline: SuspendingClock.Instant) throws {
         try self.cancellator.cancel(deadline: deadline)
     }
 }

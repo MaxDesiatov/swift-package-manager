@@ -356,7 +356,7 @@ public final class BuildOperation: PackageStructureDelegate, SPMBuildCore.BuildS
     }
 
     /// Cancel the active build operation.
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline _: SuspendingClock.Instant) throws {
         current?.buildSystem.cancel()
     }
 

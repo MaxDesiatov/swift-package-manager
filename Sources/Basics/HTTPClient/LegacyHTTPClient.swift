@@ -141,7 +141,7 @@ public final class LegacyHTTPClient: Cancellable {
     }
 
     /// Cancel any outstanding requests
-    public func cancel(deadline: DispatchTime) throws {
+    public func cancel(deadline _: SuspendingClock.Instant) throws {
         let outstanding = self.outstandingRequests.clear()
         for value in outstanding.values {
             value.queue.async {
@@ -386,7 +386,7 @@ public struct LegacyHTTPClientConfiguration {
     public typealias AuthorizationProvider = @Sendable (URL) -> String?
 
     public var requestHeaders: HTTPClientHeaders?
-    public var requestTimeout: DispatchTimeInterval?
+    public var requestTimeout: Duration?
     public var authorizationProvider: AuthorizationProvider?
     public var retryStrategy: HTTPClientRetryStrategy?
     public var circuitBreakerStrategy: HTTPClientCircuitBreakerStrategy?

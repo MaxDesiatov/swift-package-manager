@@ -220,7 +220,7 @@ final class LLBuildProgressTracker: LLBuildBuildSystemDelegate, SwiftCompilerOut
 
     func hadCommandFailure() {
         do {
-            try self.buildSystem.cancel(deadline: .now())
+            try self.buildSystem.cancel(deadline: .now)
         } catch {
             self.observabilityScope.emit(error: "failed to cancel the build: \(error)")
         }
